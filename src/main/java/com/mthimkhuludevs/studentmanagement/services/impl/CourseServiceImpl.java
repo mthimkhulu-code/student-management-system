@@ -1,0 +1,108 @@
+package com.mthimkhuludevs.studentmanagement.services.impl;
+
+import com.mthimkhuludevs.studentmanagement.dto.requests.CourseRequest;
+import com.mthimkhuludevs.studentmanagement.dto.response.CourseResponse;
+import com.mthimkhuludevs.studentmanagement.exception.ResourceNotFoundException;
+import com.mthimkhuludevs.studentmanagement.models.Course;
+import com.mthimkhuludevs.studentmanagement.models.Department;
+import com.mthimkhuludevs.studentmanagement.repository.CourseRepository;
+import com.mthimkhuludevs.studentmanagement.repository.DepartmentRepository;
+import com.mthimkhuludevs.studentmanagement.services.CourseService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class CourseServiceImpl implements CourseService {
+
+    private final CourseRepository courseRepository;
+    private final DepartmentRepository departmentRepository;
+
+    @Override
+    public CourseResponse createCourse(CourseRequest request) {
+
+        if (courseRepository.existsByCourseCode(request.getCourseCode())) {
+            throw new IllegalArgumentException("Course code already exists.");
+        }
+
+        Department department = departmentRepository.findById(request.getDepartmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found."));
+
+        Course course = Course.builder()
+                .courseCode(request.getCourseCode())
+                .courseName(request.getCourseName())
+                .description(request.getDescription())
+                .credits(request.getCredits())
+                .semester(request.getSemester())
+                .department(department)
+                .build();
+
+        course = courseRepository.save(course);
+
+        return mapToResponse(course);
+    }
+
+    @Override
+    public CourseResponse updateCourse(Long id, CourseRequest request) {
+
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
+
+        Department department = departmentRepository.findById(request.getDepartmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found."));
+
+        course.setCourseCode(request.getCourseCode());
+        course.setCourseName(request.getCourseName());
+        course.setDescription(request.getDescription());
+        course.setCredits(request.getCredits());
+        course.setSemester(request.getSemester());
+        course.setDepartment(department);
+
+        course = courseRepository.save(course);
+
+        return mapToResponse(course);
+    }
+
+    @Override
+    public CourseResponse getCourseById(Long id) {
+
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
+
+        return mapToResponse(course);
+    }
+
+    @Override
+    public List<CourseResponse> getAllCourses() {
+
+        return courseRepository.findAll()
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public void deleteCourse(Long id) {
+
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
+
+        courseRepository.delete(course);
+    }
+
+    private CourseResponse mapToResponse(Course course) {
+
+        return CourseResponse.builder()
+                .courseId(course.getCourseId())
+                .courseCode(course.getCourseCode())
+                .courseName(course.getCourseName())
+                .description(course.getDescription())
+                .credits(course.getCredits())
+                .semester(course.getSemester())
+                .department(course.getDepartment().getDepartmentName())
+                .build();
+    }
+}

@@ -1,0 +1,15 @@
+package com.mthimkhuludevs.studentmanagement.services;
+
+import com.mthimkhuludevs.studentmanagement.dto.requests.GradeRequest;
+import com.mthimkhuludevs.studentmanagement.dto.response.GradeResponse;
+
+public interface GradeService {
+
+    GradeResponse assignGrade(GradeRequest request);
+
+    GradeResponse updateGrade(Long id, GradeRequest request);
+
+    GradeResponse getGrade(Long id);
+
+    void deleteGrade(Long id);
+}
