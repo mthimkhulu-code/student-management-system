@@ -14,12 +14,19 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.mthimkhuludevs.studentmanagement.repository.EnrollmentRepository;
+import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class CourseServiceImpl implements CourseService {
 
     private final CourseRepository courseRepository;
     private final DepartmentRepository departmentRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final CurrentUser currentUser;
 
     @Override
     public CourseResponse createCourse(CourseRequest request) {
@@ -90,6 +97,10 @@ public class CourseServiceImpl implements CourseService {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
+        if (enrollmentRepository.existsByCourseCourseId(id)) {
+            // Deleting would silently erase students' enrolments and marks.
+            throw new IllegalArgumentException("This course has enrolments. Remove them first.");
+        }
         courseRepository.delete(course);
     }
 
@@ -102,7 +113,25 @@ public class CourseServiceImpl implements CourseService {
                 .description(course.getDescription())
                 .credits(course.getCredits())
                 .semester(course.getSemester())
-                .department(course.getDepartment().getDepartmentName())
+                .department(course.getDepartment() == null ? null : course.getDepartment().getDepartmentName())
+                .departmentId(course.getDepartment() == null ? null : course.getDepartment().getDepartmentId())
                 .build();
+    }
+
+    @Override
+    public List<CourseResponse> getMyCourses() {
+        if (currentUser.isAdmin()) {
+            return getAllCourses();
+        }
+        if (currentUser.isLecturer()) {
+            return courseRepository.findAllById(currentUser.taughtCourseIds())
+                    .stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+        }
+        return enrollmentRepository.findByStudentStudentId(currentUser.student().getStudentId())
+                .stream()
+                .map(enrollment -> mapToResponse(enrollment.getCourse()))
+                .collect(Collectors.toList());
     }
 }

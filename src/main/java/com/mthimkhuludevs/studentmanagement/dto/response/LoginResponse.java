@@ -24,4 +24,6 @@ public class LoginResponse {
     private String role;
 
     private String message;
+
+    private boolean mustChangePassword;
 }

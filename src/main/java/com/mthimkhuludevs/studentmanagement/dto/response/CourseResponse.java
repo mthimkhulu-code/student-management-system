@@ -20,4 +20,6 @@ public class CourseResponse {
     private Integer semester;
 
     private String department;
+
+    private Long departmentId;
 }

@@ -16,4 +16,10 @@ public interface ProgramService {
     List<ProgramResponse> getAllPrograms();
 
     void deleteProgram(Long id);
+
+    List<Long> getCourseIds(Long programId);
+
+    void addCourse(Long programId, Long courseId);
+
+    void removeCourse(Long programId, Long courseId);
 }

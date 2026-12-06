@@ -18,4 +18,9 @@ public class EnrollmentResponse {
     private LocalDate enrollmentDate;
 
     private String status;
+
+    private Long studentId;
+    private Long courseId;
+    private String courseCode;
+    private String studentNumber;
 }
