@@ -25,7 +25,11 @@ public class JwtService {
     private long jwtExpiration;
 
     public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
+        Map<String, Object> claims = new HashMap<>();
+        if (userDetails instanceof AppUserDetails appUser) {
+            claims.put("ver", appUser.getTokenVersion());
+        }
+        return generateToken(claims, userDetails);
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
@@ -60,6 +64,11 @@ public class JwtService {
 
         return username.equals(userDetails.getUsername())
                 && !isTokenExpired(token);
+    }
+
+    public int extractTokenVersion(String token) {
+        Integer version = extractClaim(token, claims -> claims.get("ver", Integer.class));
+        return version == null ? 0 : version;
     }
 
     private boolean isTokenExpired(String token) {

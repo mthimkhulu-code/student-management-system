@@ -5,59 +5,93 @@ import com.mthimkhuludevs.studentmanagement.models.User;
 import com.mthimkhuludevs.studentmanagement.repository.RoleRepository;
 import com.mthimkhuludevs.studentmanagement.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 
 @Component
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
+    private static final int MIN_ADMIN_PASSWORD_LENGTH = 12;
+    // The password that used to be hard-coded here. It is public, so it must never work again.
+    private static final String LEAKED_PASSWORD = "admin123";
+
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${app.admin.username}")
+    private String adminUsername;
+
+    @Value("${app.admin.email}")
+    private String adminEmail;
+
+    @Value("${app.admin.password}")
+    private String adminPassword;
+
     @Override
-    public void run(String... args) throws Exception {
+    @Transactional
+    public void run(String... args) {
+        Role adminRole = ensureRole("ADMIN");
+        ensureRole("LECTURER");
+        ensureRole("STUDENT");
 
-        Role adminRole = roleRepository.findByRoleName("ADMIN")
-                .orElseGet(() -> {
-                    Role role = new Role();
-                    role.setRoleName("ADMIN");
-                    return roleRepository.save(role);
-                });
+        boolean strongPassword = adminPassword != null
+                && adminPassword.length() >= MIN_ADMIN_PASSWORD_LENGTH;
 
-        roleRepository.findByRoleName("LECTURER")
-                .orElseGet(() -> {
-                    Role role = new Role();
-                    role.setRoleName("LECTURER");
-                    return roleRepository.save(role);
-                });
+        lockDownLeakedAccount(strongPassword);
 
-        roleRepository.findByRoleName("STUDENT")
-                .orElseGet(() -> {
-                    Role role = new Role();
-                    role.setRoleName("STUDENT");
-                    return roleRepository.save(role);
-                });
-
-        if (!userRepository.existsByUsername("admin")) {
-
-            User admin = new User();
-
-            admin.setUsername("admin");
-            admin.setEmail("admin@studentmanagement.com");
-            admin.setPassword(passwordEncoder.encode("admin123"));
-            admin.setEnabled(true);
-            admin.setCreatedAt(LocalDateTime.now());
-            admin.setRole(adminRole);
-
-            userRepository.save(admin);
-
-            userRepository.save(admin);
+        if (userRepository.existsByUsername(adminUsername)) {
+            return;
+        }
+        if (!strongPassword) {
+            log.warn("No admin account created. Set ADMIN_PASSWORD (at least {} characters) and restart.",
+                    MIN_ADMIN_PASSWORD_LENGTH);
+            return;
         }
 
+        User admin = new User();
+        admin.setUsername(adminUsername);
+        admin.setEmail(adminEmail);
+        admin.setPassword(passwordEncoder.encode(adminPassword));
+        admin.setEnabled(true);
+        admin.setCreatedAt(LocalDateTime.now());
+        admin.setRole(adminRole);
+        userRepository.save(admin);
+        log.info("Admin account '{}' created.", adminUsername);
     }
 
+    private void lockDownLeakedAccount(boolean strongPassword) {
+        userRepository.findByUsername("admin").ifPresent(user -> {
+            if (!passwordEncoder.matches(LEAKED_PASSWORD, user.getPassword())) {
+                return;
+            }
+            if (strongPassword) {
+                user.setPassword(passwordEncoder.encode(adminPassword));
+                user.setEnabled(true);
+                log.warn("Replaced the old default password on the 'admin' account.");
+            } else {
+                user.setEnabled(false);
+                log.warn("Disabled the 'admin' account: it still used the public default password.");
+            }
+            user.invalidateTokens();
+            userRepository.save(user);
+        });
+    }
+
+    private Role ensureRole(String name) {
+        return roleRepository.findByRoleName(name).orElseGet(() -> {
+            Role role = new Role();
+            role.setRoleName(name);
+            return roleRepository.save(role);
+        });
+    }
 }

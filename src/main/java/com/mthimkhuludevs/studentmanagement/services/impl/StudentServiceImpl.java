@@ -1,68 +1,153 @@
 package com.mthimkhuludevs.studentmanagement.services.impl;
 
 import com.mthimkhuludevs.studentmanagement.dto.requests.StudentRequest;
+import com.mthimkhuludevs.studentmanagement.dto.response.AccountCredentials;
 import com.mthimkhuludevs.studentmanagement.dto.response.StudentResponse;
 import com.mthimkhuludevs.studentmanagement.exception.ResourceNotFoundException;
+import com.mthimkhuludevs.studentmanagement.models.Enrollment;
 import com.mthimkhuludevs.studentmanagement.models.Program;
 import com.mthimkhuludevs.studentmanagement.models.Student;
+import com.mthimkhuludevs.studentmanagement.models.User;
+import com.mthimkhuludevs.studentmanagement.repository.EnrollmentRepository;
 import com.mthimkhuludevs.studentmanagement.repository.ProgramRepository;
 import com.mthimkhuludevs.studentmanagement.repository.StudentRepository;
+import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
+import com.mthimkhuludevs.studentmanagement.services.AccountService;
 import com.mthimkhuludevs.studentmanagement.services.StudentService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class StudentServiceImpl implements StudentService {
 
     private final StudentRepository studentRepository;
     private final ProgramRepository programRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final AccountService accountService;
+    private final CurrentUser currentUser;
 
     @Override
     public StudentResponse createStudent(StudentRequest request) {
-
         if (studentRepository.existsByStudentNumber(request.getStudentNumber())) {
             throw new IllegalArgumentException("Student number already exists.");
         }
-
         if (studentRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Email already exists.");
         }
+        Program program = findProgram(request.getProgramId());
 
-        Program program = programRepository.findById(request.getProgramId())
-                .orElseThrow(() -> new ResourceNotFoundException("Program not found."));
+        // Every student needs a login; the student number is the username.
+        AccountService.NewAccount account = accountService.create(
+                request.getStudentNumber(), request.getEmail(), "STUDENT");
 
-        Student student = Student.builder()
-                .studentNumber(request.getStudentNumber())
-                .firstName(request.getFirstName())
-                .lastName(request.getLastName())
-                .email(request.getEmail())
-                .phone(request.getPhone())
-                .dateOfBirth(request.getDateOfBirth())
-                .gender(request.getGender())
-                .address(request.getAddress())
-                .yearLevel(request.getYearLevel())
-                .status(request.getStatus())
-                .program(program)
-                .build();
+        Student student = new Student();
+        student.setUser(account.user());
+        apply(student, request, program);
 
-        student = studentRepository.save(student);
-
-        return mapToResponse(student);
+        StudentResponse response = mapToResponse(studentRepository.save(student));
+        response.setUsername(account.credentials().username());
+        response.setTemporaryPassword(account.credentials().temporaryPassword());
+        return response;
     }
 
     @Override
     public StudentResponse updateStudent(Long id, StudentRequest request) {
+        Student student = findStudent(id);
+        Program program = findProgram(request.getProgramId());
+        accountService.update(student.getUser(), request.getStudentNumber(), request.getEmail());
+        apply(student, request, program);
+        return mapToResponse(studentRepository.save(student));
+    }
 
-        Student student = studentRepository.findById(id)
+    @Override
+    public StudentResponse getStudentById(Long id) {
+        if (currentUser.isStudent() && !currentUser.student().getStudentId().equals(id)) {
+            throw new AccessDeniedException("Students can only view their own record.");
+        }
+        if (currentUser.isLecturer()) {
+            Set<Long> courses = currentUser.taughtCourseIds();
+            if (courses.isEmpty()
+                    || !enrollmentRepository.existsByStudentStudentIdAndCourseCourseIdIn(id, courses)) {
+                throw new AccessDeniedException("That student is not in your courses.");
+            }
+        }
+        return forViewer(mapToResponse(findStudent(id)));
+    }
+
+    @Override
+    public List<StudentResponse> getAllStudents() {
+        return visibleStudents().stream()
+                .map(this::mapToResponse)
+                .map(this::forViewer)
+                .toList();
+    }
+
+    @Override
+    public List<StudentResponse> searchStudents(String keyword) {
+        String needle = keyword.trim().toLowerCase();
+        return getAllStudents().stream()
+                .filter(s -> (s.getFirstName() + " " + s.getLastName() + " " + s.getStudentNumber())
+                        .toLowerCase()
+                        .contains(needle))
+                .toList();
+    }
+
+    @Override
+    public AccountCredentials resetPassword(Long id) {
+        return accountService.resetPassword(findStudent(id).getUser());
+    }
+
+    @Override
+    public void deleteStudent(Long id) {
+        Student student = findStudent(id);
+        User user = student.getUser();
+        studentRepository.delete(student);
+        studentRepository.flush();
+        accountService.delete(user);
+    }
+
+    private List<Student> visibleStudents() {
+        if (!currentUser.isLecturer()) {
+            return studentRepository.findAll();
+        }
+        Set<Long> courses = currentUser.taughtCourseIds();
+        if (courses.isEmpty()) {
+            return List.of();
+        }
+        return enrollmentRepository.findByCourseCourseIdIn(courses).stream()
+                .map(Enrollment::getStudent)
+                .distinct()
+                .toList();
+    }
+
+    /** Lecturers do not need personal details. */
+    private StudentResponse forViewer(StudentResponse response) {
+        if (currentUser.isLecturer()) {
+            response.setPhone(null);
+            response.setDateOfBirth(null);
+            response.setGender(null);
+            response.setAddress(null);
+        }
+        return response;
+    }
+
+    private Student findStudent(Long id) {
+        return studentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
+    }
 
-        Program program = programRepository.findById(request.getProgramId())
+    private Program findProgram(Long id) {
+        return programRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Program not found."));
+    }
 
+    private void apply(Student student, StudentRequest request, Program program) {
         student.setStudentNumber(request.getStudentNumber());
         student.setFirstName(request.getFirstName());
         student.setLastName(request.getLastName());
@@ -74,50 +159,10 @@ public class StudentServiceImpl implements StudentService {
         student.setYearLevel(request.getYearLevel());
         student.setStatus(request.getStatus());
         student.setProgram(program);
-
-        student = studentRepository.save(student);
-
-        return mapToResponse(student);
-    }
-
-    @Override
-    public StudentResponse getStudentById(Long id) {
-
-        Student student = studentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
-
-        return mapToResponse(student);
-    }
-
-    @Override
-    public List<StudentResponse> getAllStudents() {
-
-        return studentRepository.findAll()
-                .stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public void deleteStudent(Long id) {
-
-        Student student = studentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
-
-        studentRepository.delete(student);
-    }
-
-    @Override
-    public List<StudentResponse> searchStudents(String keyword) {
-
-        return studentRepository.findByFirstNameContainingIgnoreCase(keyword)
-                .stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
     }
 
     private StudentResponse mapToResponse(Student student) {
-
+        Program program = student.getProgram();
         return StudentResponse.builder()
                 .studentId(student.getStudentId())
                 .studentNumber(student.getStudentNumber())
@@ -125,7 +170,11 @@ public class StudentServiceImpl implements StudentService {
                 .lastName(student.getLastName())
                 .email(student.getEmail())
                 .phone(student.getPhone())
-                .program(student.getProgram().getProgramName())
+                .dateOfBirth(student.getDateOfBirth())
+                .gender(student.getGender())
+                .address(student.getAddress())
+                .program(program == null ? null : program.getProgramName())
+                .programId(program == null ? null : program.getProgramId())
                 .yearLevel(student.getYearLevel())
                 .status(student.getStatus())
                 .build();

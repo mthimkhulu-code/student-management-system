@@ -18,4 +18,6 @@ public interface CourseService {
     List<CourseResponse> getAllCourses();
 
     void deleteCourse(Long id);
+
+    List<CourseResponse> getMyCourses();
 }

@@ -18,4 +18,9 @@ public class GradeResponse {
     private Double finalMark;
 
     private String letterGrade;
+
+    private Long enrollmentId;
+    private Long courseId;
+    private String student;
+    private String course;
 }

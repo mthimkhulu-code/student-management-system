@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 @RestController
 @RequestMapping("/api/courses")
 @RequiredArgsConstructor
@@ -19,6 +21,7 @@ public class CourseController {
     private final CourseService courseService;
 
     @PostMapping
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<CourseResponse> createCourse(
             @Valid @RequestBody CourseRequest request) {
 
@@ -42,6 +45,7 @@ public class CourseController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<CourseResponse> updateCourse(
             @PathVariable Long id,
             @Valid @RequestBody CourseRequest request) {
@@ -52,11 +56,17 @@ public class CourseController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<String> deleteCourse(
             @PathVariable Long id) {
 
         courseService.deleteCourse(id);
 
         return ResponseEntity.ok("Course deleted successfully.");
+    }
+
+    @GetMapping("/mine")
+    public List<CourseResponse> getMyCourses() {
+        return courseService.getMyCourses();
     }
 }

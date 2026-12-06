@@ -12,11 +12,20 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.mthimkhuludevs.studentmanagement.models.Course;
+import com.mthimkhuludevs.studentmanagement.models.ProgramCourse;
+import com.mthimkhuludevs.studentmanagement.repository.CourseRepository;
+import com.mthimkhuludevs.studentmanagement.repository.ProgramCourseRepository;
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class ProgramServiceImpl implements ProgramService {
 
     private final ProgramRepository programRepository;
+    private final CourseRepository courseRepository;
+    private final ProgramCourseRepository programCourseRepository;
 
     @Override
     public ProgramResponse createProgram(ProgramRequest request) {
@@ -83,5 +92,36 @@ public class ProgramServiceImpl implements ProgramService {
                 .programName(program.getProgramName())
                 .duration(program.getDuration())
                 .build();
+    }
+
+    @Override
+    public List<Long> getCourseIds(Long programId) {
+        return programCourseRepository.findByProgramProgramId(programId).stream()
+                .map(link -> link.getCourse().getCourseId())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public void addCourse(Long programId, Long courseId) {
+        Program program = programRepository.findById(programId)
+                .orElseThrow(() -> new ResourceNotFoundException("Program not found."));
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
+        if (programCourseRepository
+                .findByProgramProgramIdAndCourseCourseId(programId, courseId).isPresent()) {
+            throw new IllegalArgumentException("That course is already in the programme.");
+        }
+        ProgramCourse link = new ProgramCourse();
+        link.setProgram(program);
+        link.setCourse(course);
+        programCourseRepository.save(link);
+    }
+
+    @Override
+    public void removeCourse(Long programId, Long courseId) {
+        ProgramCourse link = programCourseRepository
+                .findByProgramProgramIdAndCourseCourseId(programId, courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Link not found."));
+        programCourseRepository.delete(link);
     }
 }

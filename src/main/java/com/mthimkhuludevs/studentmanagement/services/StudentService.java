@@ -1,5 +1,6 @@
 package com.mthimkhuludevs.studentmanagement.services;
 
+import com.mthimkhuludevs.studentmanagement.dto.response.AccountCredentials;
 
 import com.mthimkhuludevs.studentmanagement.dto.requests.StudentRequest;
 import com.mthimkhuludevs.studentmanagement.dto.response.StudentResponse;
@@ -19,4 +20,6 @@ public interface StudentService {
     void deleteStudent(Long id);
 
     List<StudentResponse> searchStudents(String keyword);
+
+    AccountCredentials resetPassword(Long id);
 }

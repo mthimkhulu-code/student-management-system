@@ -1,5 +1,6 @@
 package com.mthimkhuludevs.studentmanagement.controllers;
 
+import com.mthimkhuludevs.studentmanagement.dto.requests.ChangePasswordRequest;
 import com.mthimkhuludevs.studentmanagement.dto.requests.LoginRequest;
 import com.mthimkhuludevs.studentmanagement.dto.response.LoginResponse;
 import com.mthimkhuludevs.studentmanagement.services.AuthService;
@@ -23,5 +24,12 @@ public class AuthController {
         LoginResponse response = authService.login(request);
 
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<LoginResponse> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request) {
+
+        return ResponseEntity.ok(authService.changePassword(request));
     }
 }

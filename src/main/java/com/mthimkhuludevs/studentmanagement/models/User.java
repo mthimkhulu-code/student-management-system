@@ -31,7 +31,21 @@ public class User {
 
     private LocalDateTime createdAt;
 
+    // True while the account still has a temporary password.
+    private Boolean mustChangePassword;
+
+    // Raised on every password change so that older tokens stop working.
+    private Integer tokenVersion;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id")
     private Role role;
+
+    public int currentTokenVersion() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
+
+    public void invalidateTokens() {
+        tokenVersion = currentTokenVersion() + 1;
+    }
 }

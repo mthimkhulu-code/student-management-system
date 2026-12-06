@@ -9,78 +9,87 @@ import com.mthimkhuludevs.studentmanagement.models.Student;
 import com.mthimkhuludevs.studentmanagement.repository.CourseRepository;
 import com.mthimkhuludevs.studentmanagement.repository.EnrollmentRepository;
 import com.mthimkhuludevs.studentmanagement.repository.StudentRepository;
+import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import com.mthimkhuludevs.studentmanagement.services.EnrollmentService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class EnrollmentServiceImpl implements EnrollmentService {
 
     private final EnrollmentRepository enrollmentRepository;
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
+    private final CurrentUser currentUser;
 
     @Override
     public EnrollmentResponse enrollStudent(EnrollmentRequest request) {
-
         Student student = studentRepository.findById(request.getStudentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
-
         Course course = courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
+        if (enrollmentRepository.existsByStudentStudentIdAndCourseCourseId(
+                student.getStudentId(), course.getCourseId())) {
+            throw new IllegalArgumentException("That student is already enrolled in this course.");
+        }
 
-        Enrollment enrollment = Enrollment.builder()
-                .student(student)
-                .course(course)
-                .enrollmentDate(LocalDate.now())
-                .status("ACTIVE")
-                .build();
-
-        enrollment = enrollmentRepository.save(enrollment);
-
-        return mapToResponse(enrollment);
+        Enrollment enrollment = new Enrollment();
+        enrollment.setStudent(student);
+        enrollment.setCourse(course);
+        enrollment.setEnrollmentDate(LocalDate.now());
+        enrollment.setStatus("ACTIVE");
+        return mapToResponse(enrollmentRepository.save(enrollment));
     }
 
     @Override
     public List<EnrollmentResponse> getAllEnrollments() {
-
-        return enrollmentRepository.findAll()
-                .stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+        List<Enrollment> visible;
+        if (currentUser.isStudent()) {
+            visible = enrollmentRepository.findByStudentStudentId(currentUser.student().getStudentId());
+        } else if (currentUser.isLecturer()) {
+            Set<Long> courses = currentUser.taughtCourseIds();
+            visible = courses.isEmpty() ? List.of() : enrollmentRepository.findByCourseCourseIdIn(courses);
+        } else {
+            visible = enrollmentRepository.findAll();
+        }
+        return visible.stream().map(this::mapToResponse).toList();
     }
 
     @Override
     public List<EnrollmentResponse> getStudentEnrollments(Long studentId) {
-
-        return enrollmentRepository.findByStudentStudentId(studentId)
-                .stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+        if (currentUser.isStudent() && !currentUser.student().getStudentId().equals(studentId)) {
+            throw new AccessDeniedException("Students can only view their own enrolments.");
+        }
+        return getAllEnrollments().stream()
+                .filter(e -> e.getStudentId().equals(studentId))
+                .toList();
     }
 
     @Override
     public void deleteEnrollment(Long id) {
-
         Enrollment enrollment = enrollmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Enrollment not found."));
-
         enrollmentRepository.delete(enrollment);
     }
 
     private EnrollmentResponse mapToResponse(Enrollment enrollment) {
-
+        Student student = enrollment.getStudent();
+        Course course = enrollment.getCourse();
         return EnrollmentResponse.builder()
                 .enrollmentId(enrollment.getEnrollmentId())
-                .student(
-                        enrollment.getStudent().getFirstName() + " "
-                                + enrollment.getStudent().getLastName())
-                .course(enrollment.getCourse().getCourseName())
+                .studentId(student.getStudentId())
+                .studentNumber(student.getStudentNumber())
+                .student(student.getFirstName() + " " + student.getLastName())
+                .courseId(course.getCourseId())
+                .courseCode(course.getCourseCode())
+                .course(course.getCourseName())
                 .enrollmentDate(enrollment.getEnrollmentDate())
                 .status(enrollment.getStatus())
                 .build();

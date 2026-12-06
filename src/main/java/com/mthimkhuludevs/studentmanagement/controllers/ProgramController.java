@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 @RestController
 @RequestMapping("/api/programs")
 @RequiredArgsConstructor
@@ -19,6 +21,7 @@ public class ProgramController {
     private final ProgramService programService;
 
     @PostMapping
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<ProgramResponse> createProgram(
             @Valid @RequestBody ProgramRequest request) {
 
@@ -42,6 +45,7 @@ public class ProgramController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<ProgramResponse> updateProgram(
             @PathVariable Long id,
             @Valid @RequestBody ProgramRequest request) {
@@ -52,6 +56,7 @@ public class ProgramController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<String> deleteProgram(
             @PathVariable Long id) {
 
@@ -60,4 +65,22 @@ public class ProgramController {
         return ResponseEntity.ok("Program deleted successfully.");
     }
 
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @GetMapping("/{id}/courses")
+    public List<Long> getCourses(@PathVariable Long id) {
+        return programService.getCourseIds(id);
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PostMapping("/{id}/courses/{courseId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void addCourse(@PathVariable Long id, @PathVariable Long courseId) {
+        programService.addCourse(id, courseId);
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @DeleteMapping("/{id}/courses/{courseId}")
+    public void removeCourse(@PathVariable Long id, @PathVariable Long courseId) {
+        programService.removeCourse(id, courseId);
+    }
 }

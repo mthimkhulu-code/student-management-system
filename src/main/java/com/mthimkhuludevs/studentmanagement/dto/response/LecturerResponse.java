@@ -16,4 +16,9 @@ public class LecturerResponse {
     private String email;
 
     private String department;
+
+    private Long departmentId;
+
+    private String username;
+    private String temporaryPassword;
 }
