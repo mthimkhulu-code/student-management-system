@@ -2,16 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Student records</title>
-  <meta name="description" content="Manage students, lecturers, courses, enrolments and marks.">
+  <meta name="description" content="Courses, enrolments and marks for students, lecturers and administrators.">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
 </head>
 <body>
+  <a class="skip" href="#page">Skip to content</a>
   <noscript><p class="noscript">This site needs JavaScript to run.</p></noscript>
   <div id="app"></div>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/js/app.js" defer></script>
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>

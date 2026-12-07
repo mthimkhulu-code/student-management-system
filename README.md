@@ -48,3 +48,28 @@ the person must choose their own at first sign-in. Admins can reset a password f
 ## Front end
 
 Plain HTML, CSS and JavaScript in `src/main/resources/static`. No build step.
+
+```
+static/
+  index.html          page shell, loads the scripts and styles below
+  css/tokens.css      colours, type scale, spacing, radii, light and dark themes
+  css/components.css buttons, forms, tables, dialogs, menus, toasts, charts, states
+  css/layout.css      app shell, sign-in, dashboards, course workspace, responsive rules
+  js/main.js          router and sign-in gating
+  js/shell.js         sidebar, top bar, breadcrumbs, search palette
+  js/api.js           the only place that talks to /api
+  js/dom.js, ui.js    DOM helpers and shared components
+  js/views/           one file per area: auth, dashboard, admin, course, student
+```
+
+Each role sees its own navigation and pages. The administrator manages everything, a lecturer sees
+the courses they teach and enters marks for them, and a student sees their own courses and grades.
+Only data the API provides is shown. There are no announcements, learning materials, assignments
+or notifications because the back end has no such features.
+
+The interface follows the system theme and has a manual light and dark switch. Press `/` or
+`Ctrl+K` for search. Animations are turned off for people who ask for reduced motion.
+
+## Hosting
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for step-by-step setup with Supabase and a Docker host.
