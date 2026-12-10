@@ -21,7 +21,7 @@ public class EnrollmentController {
     private final EnrollmentService enrollmentService;
 
     @PostMapping
-    @PreAuthorize("hasAuthority('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'LECTURER')")
     public ResponseEntity<EnrollmentResponse> enrollStudent(
             @Valid @RequestBody EnrollmentRequest request) {
 
