@@ -34,7 +34,7 @@ build/
 
 ### Environment Variables ###
 .env
-.env.*
-!.env.example
+target/.env.example
+!target/.env.example
 application-local.properties
 application-secret.properties

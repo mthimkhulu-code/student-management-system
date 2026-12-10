@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 public class AccountService {
 
     // No look-alike characters such as O/0 or l/1.
-    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz123456789";
     private static final int TEMP_PASSWORD_LENGTH = 14;
 
     private final UserRepository userRepository;

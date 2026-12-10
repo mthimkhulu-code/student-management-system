@@ -28,7 +28,7 @@ public class CurrentUser {
     public User user() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new AccessDeniedException("Unknown user."));
+            .orElseThrow(() -> new AccessDeniedException("Unknown user."));
     }
 
     public boolean isAdmin() {
@@ -45,19 +45,19 @@ public class CurrentUser {
 
     public Student student() {
         return studentRepository.findByUserUserId(user().getUserId())
-                .orElseThrow(() -> new AccessDeniedException("No student profile."));
+            .orElseThrow(() -> new AccessDeniedException("No student profile."));
     }
 
     public Lecturer lecturer() {
         return lecturerRepository.findByUserUserId(user().getUserId())
-                .orElseThrow(() -> new AccessDeniedException("No lecturer profile."));
+            .orElseThrow(() -> new AccessDeniedException("No lecturer profile."));
     }
 
     public Set<Long> taughtCourseIds() {
         return lecturerCourseRepository.findByLecturerLecturerId(lecturer().getLecturerId())
-                .stream()
-                .map(link -> link.getCourse().getCourseId())
-                .collect(Collectors.toSet());
+            .stream()
+            .map(link -> link.getCourse().getCourseId())
+            .collect(Collectors.toSet());
     }
 
     public void requireTeaches(Long courseId) {
@@ -68,6 +68,6 @@ public class CurrentUser {
 
     private boolean hasRole(String role) {
         return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
-                .anyMatch(authority -> role.equals(authority.getAuthority()));
+            .anyMatch(authority -> role.equals(authority.getAuthority()));
     }
 }
