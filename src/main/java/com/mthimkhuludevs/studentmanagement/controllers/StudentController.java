@@ -38,9 +38,12 @@ public class StudentController {
             @RequestParam(required = false) String search) {
 
         return ResponseEntity.ok(search == null || search.isBlank()
-                ? studentService.getAllStudents()
-                : studentService.searchStudents(search));
-    }
+            ? studentService.getAllStudents()
+            : studentService.searchStudents(search));
+
+            //
+
+        }
 
     @GetMapping("/{id}")
     public ResponseEntity<StudentResponse> getStudentById(

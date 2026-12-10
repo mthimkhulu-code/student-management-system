@@ -3,7 +3,8 @@ package com.mthimkhuludevs.studentmanagement.models;
 
 import jakarta.persistence.*;
 import lombok.*;
-
+import java.util.ArrayList;
+import java.util.List;
 import java.time.LocalDate;
 
 @Entity
@@ -33,4 +34,7 @@ public class Enrollment {
 
     @OneToOne(mappedBy = "enrollment", cascade = CascadeType.ALL)
     private Grade grade;
+
+    @OneToMany(mappedBy = "enrollment")
+    private List<AssessmentMark> assessmentMarks = new ArrayList<>();
 }

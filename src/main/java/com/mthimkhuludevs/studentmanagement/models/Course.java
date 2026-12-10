@@ -2,7 +2,7 @@ package com.mthimkhuludevs.studentmanagement.models;
 
 import jakarta.persistence.*;
 import lombok.*;
-
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -43,4 +43,7 @@ public class Course {
 
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL)
     private List<LecturerCourse> lecturerCourses;
+
+    @OneToMany(mappedBy = "course")
+    private List<Assessment> assessments = new ArrayList<>();
 }
