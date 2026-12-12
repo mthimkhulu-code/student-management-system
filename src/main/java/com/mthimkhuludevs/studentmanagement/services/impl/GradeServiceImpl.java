@@ -36,28 +36,6 @@ public class GradeServiceImpl implements GradeService {
     private final AssessmentRepository assessmentRepository;
     private final AssessmentMarkRepository assessmentMarkRepository;
 
-    @Override
-    public GradeResponse assignGrade(GradeRequest request) {
-        Enrollment enrollment = enrollmentRepository.findById(request.getEnrollmentId())
-                .orElseThrow(() -> new ResourceNotFoundException("Enrollment not found."));
-        currentUser.requireTeaches(enrollment.getCourse().getCourseId());
-        if (gradeRepository.existsByEnrollmentEnrollmentId(enrollment.getEnrollmentId())) {
-            throw new IllegalArgumentException("This enrolment already has a grade. Edit it instead.");
-        }
-        Grade grade = new Grade();
-        grade.setEnrollment(enrollment);
-        applyMarks(grade, request);
-        return mapToResponse(gradeRepository.save(grade));
-    }
-
-    @Override
-    public GradeResponse updateGrade(Long id, GradeRequest request) {
-        Grade grade = findGrade(id);
-        currentUser.requireTeaches(grade.getEnrollment().getCourse().getCourseId());
-        // The enrolment of an existing grade never changes.
-        applyMarks(grade, request);
-        return mapToResponse(gradeRepository.save(grade));
-    }
 
     @Override
     public GradeResponse recalculateGrade(Long enrollmentId) {
@@ -71,7 +49,21 @@ public class GradeServiceImpl implements GradeService {
                 .findByCourseCourseId(enrollment.getCourse().getCourseId());
 
         if (assessments.isEmpty()) {
-            throw new IllegalStateException("No assessments have been configured for this course.");
+            Grade existingGrade = gradeRepository
+                    .findByEnrollmentEnrollmentId(enrollmentId)
+                    .orElse(null);
+
+            if (existingGrade == null) {
+                return null;
+            }
+
+            existingGrade.setAssignmentMark(null);
+            existingGrade.setTestMark(null);
+            existingGrade.setExamMark(null);
+            existingGrade.setFinalMark(null);
+            existingGrade.setLetterGrade(null);
+
+            return mapToResponse(gradeRepository.save(existingGrade));
         }
 
         Grade grade = gradeRepository.findByEnrollmentEnrollmentId(enrollmentId)
@@ -174,19 +166,6 @@ public class GradeServiceImpl implements GradeService {
     private Grade findGrade(Long id) {
         return gradeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grade not found."));
-    }
-
-    private void applyMarks(Grade grade, GradeRequest request) {
-        double finalMark = request.getAssignmentMark() * 0.30
-                + request.getTestMark() * 0.30
-                + request.getExamMark() * 0.40;
-        finalMark = Math.round(finalMark * 100) / 100.0;
-
-        grade.setAssignmentMark(request.getAssignmentMark());
-        grade.setTestMark(request.getTestMark());
-        grade.setExamMark(request.getExamMark());
-        grade.setFinalMark(finalMark);
-        grade.setLetterGrade(letterGrade(finalMark));
     }
 
     private String letterGrade(double mark) {

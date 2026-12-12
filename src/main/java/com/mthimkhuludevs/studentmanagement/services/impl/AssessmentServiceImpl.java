@@ -6,11 +6,14 @@ import com.mthimkhuludevs.studentmanagement.dto.response.AssessmentResponse;
 import com.mthimkhuludevs.studentmanagement.exception.ResourceNotFoundException;
 import com.mthimkhuludevs.studentmanagement.models.Assessment;
 import com.mthimkhuludevs.studentmanagement.models.Course;
+import com.mthimkhuludevs.studentmanagement.models.Enrollment;
 import com.mthimkhuludevs.studentmanagement.repository.AssessmentRepository;
 import com.mthimkhuludevs.studentmanagement.repository.CourseRepository;
 import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import com.mthimkhuludevs.studentmanagement.services.AssessmentService;
 import org.springframework.security.access.AccessDeniedException;
+import com.mthimkhuludevs.studentmanagement.repository.EnrollmentRepository;
+import com.mthimkhuludevs.studentmanagement.services.GradeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +29,8 @@ public class AssessmentServiceImpl implements AssessmentService {
     private final AssessmentRepository assessmentRepository;
     private final CourseRepository courseRepository;
     private final CurrentUser currentUser;
+    private final EnrollmentRepository enrollmentRepository;
+    private final GradeService gradeService;
 
     @Override
     public AssessmentResponse createAssessment(AssessmentRequest request) {
@@ -42,7 +47,13 @@ public class AssessmentServiceImpl implements AssessmentService {
         assessment.setCourse(course);
         applyRequest(assessment, request);
 
-        return mapToResponse(assessmentRepository.save(assessment));
+        Assessment savedAssessment = assessmentRepository.save(assessment);
+
+        for (Enrollment enrollment : enrollmentRepository.findByCourseCourseId(course.getCourseId())) {
+            gradeService.recalculateGrade(enrollment.getEnrollmentId());
+        }
+
+        return mapToResponse(savedAssessment);
     }
 
     @Override
@@ -65,7 +76,13 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         applyRequest(assessment, request);
 
-        return mapToResponse(assessmentRepository.save(assessment));
+        Assessment savedAssessment = assessmentRepository.save(assessment);
+
+        for (Enrollment enrollment : enrollmentRepository.findByCourseCourseId(existingCourseId)) {
+            gradeService.recalculateGrade(enrollment.getEnrollmentId());
+        }
+
+        return mapToResponse(savedAssessment);
     }
 
     @Override
@@ -100,9 +117,15 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         Assessment assessment = findAssessment(id);
 
-        currentUser.requireTeaches(assessment.getCourse().getCourseId());
+        Long courseId = assessment.getCourse().getCourseId();
+
+        currentUser.requireTeaches(courseId);
 
         assessmentRepository.delete(assessment);
+
+        for (Enrollment enrollment : enrollmentRepository.findByCourseCourseId(courseId)) {
+            gradeService.recalculateGrade(enrollment.getEnrollmentId());
+        }
     }
 
     private Assessment findAssessment(Long id) {
