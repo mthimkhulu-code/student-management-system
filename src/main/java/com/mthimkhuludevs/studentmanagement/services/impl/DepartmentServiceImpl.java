@@ -44,6 +44,11 @@ public class DepartmentServiceImpl implements DepartmentService {
         Department department = departmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found."));
 
+        if (departmentRepository.existsByDepartmentName(request.getDepartmentName())
+                && !department.getDepartmentName().equals(request.getDepartmentName())) {
+            throw new IllegalArgumentException("Department already exists.");
+        }
+
         department.setDepartmentName(request.getDepartmentName());
 
         department = departmentRepository.save(department);
