@@ -59,7 +59,6 @@ public class AccountService {
         String password = randomPassword();
         user.setPassword(passwordEncoder.encode(password));
         user.setMustChangePassword(true);
-        user.setEnabled(true);
         user.invalidateTokens();
         userRepository.save(user);
         return new AccountCredentials(user.getUsername(), password);
