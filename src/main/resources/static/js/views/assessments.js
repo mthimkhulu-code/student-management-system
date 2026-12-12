@@ -1,5 +1,5 @@
 // Configurable assessment setup and marks. Final grades are calculated by the backend.
-import { h, icon, toast, mark, letterFor, reload, fmtDate } from '../dom.js';
+import { h, icon, toast, mark, fmtDate } from '../dom.js';
 import { api } from '../api.js';
 import { openForm, stamp, confirmDialog } from '../ui.js';
 
@@ -112,8 +112,9 @@ export function assessmentList({ course, assessments, studentMarks = [], student
   return h('div', { class: 'assessment-workspace' },
     h('div', { class: 'assessment-summary' },
       h('div', {}, h('span', { class: 'eyebrow' }, 'Assessment structure'), h('strong', {}, assessments.length + ' components')),
-      h('div', { class: 'assessment-weight' + (totalWeight === 100 ? ' complete' : '') },
-        h('strong', {}, totalWeight + '%'), h('span', {}, totalWeight === 100 ? 'Weight allocated' : 'Weight allocated · ' + (100 - totalWeight) + '% remaining'))),
+      h('div', { class: 'assessment-weight' + (Math.round(totalWeight * 100) / 100 === 100 ? ' complete' : '') },
+        h('strong', {}, totalWeight + '%'), h('span', {}, Math.round(totalWeight * 100) / 100 === 100 ? 'Weight allocated' : 'Weight allocated · ' + (100 - totalWeight) + '% remaining')),
+      canEdit ? h('button', { type: 'button', class: 'btn', onclick: () => assessmentForm(course) }, icon('plus', 15), 'Add assessment') : null),
     h('div', { class: 'assessment-list' }, assessments.map((a, index) => {
       const result = markByAssessment.get(a.assessmentId);
       const actions = [];

@@ -134,7 +134,7 @@ function studentsTab({ me, course, rows }) {
       { key: 'student', label: 'Student', primary: true, sortValue: (r) => r.student, render: (r) => personCell(r.student, r.studentNumber) },
       { key: 'status', label: 'Enrolment', sortValue: (r) => r.status, render: (r) => h('span', { class: 'pill' }, r.status.charAt(0) + r.status.slice(1).toLowerCase()) },
       { key: 'date', label: 'Enrolled', sortValue: (r) => r.enrollmentDate, render: (r) => fmtDate(r.enrollmentDate) },
-      { key: 'final', label: 'Final mark', cls: 'num', sortValue: (r) => (r.grade ? r.grade.finalMark : -1), render: (r) => (r.grade ? mark(r.grade.finalMark) + '%' : h('span', { class: 'muted' }, '–')) },
+      { key: 'final', label: 'Final mark', cls: 'num', sortValue: (r) => (r.grade ? r.grade.finalMark : -1), render: (r) => (r.grade && r.grade.finalMark != null ? mark(r.grade.finalMark) + '%' : h('span', { class: 'muted' }, 'In progress')) },
       { key: 'grade', label: 'Grade', render: (r) => stamp(r.grade && r.grade.letterGrade) },
     ],
     actions: (r) => [
