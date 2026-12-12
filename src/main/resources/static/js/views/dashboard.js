@@ -13,7 +13,11 @@ function kpis(items) {
   }));
 }
 
-const hello = (name, text) => h('div', { class: 'greeting' }, h('h1', {}, greeting(name)), h('p', {}, text));
+const hello = (name, text) => h('section', { class: 'greeting' },
+  h('div', { class: 'greeting-copy' }, h('div', { class: 'eyebrow' }, 'Your academic workspace'), h('h1', {}, greeting(name)), h('p', {}, text)),
+  h('div', { class: 'greeting-art', 'aria-hidden': 'true' },
+    h('div', { class: 'art-disc' }), h('div', { class: 'art-card' }, icon('brand', 48)),
+    h('span', { class: 'art-spark spark-one' }, '✳'), h('span', { class: 'art-spark spark-two' }, '✦')));
 
 function todo(items) {
   const open = items.filter((i) => i.n > 0);
@@ -29,7 +33,8 @@ export async function adminDashboard({ me }) {
   ]);
   const enrolled = groupCount(enrolments, 'studentId');
   const perCourse = groupCount(enrolments, 'courseId');
-  const gradedIds = new Set(grades.map((g) => g.enrollmentId));
+  const completeGrades = grades.filter((g) => g.finalMark !== null && g.finalMark !== undefined);
+  const gradedIds = new Set(completeGrades.map((g) => g.enrollmentId));
   const awaiting = enrolments.filter((e) => !gradedIds.has(e.enrollmentId)).length;
   const unenrolled = students.filter((s) => s.status === 'ACTIVE' && !enrolled.has(s.studentId)).length;
   const emptyCourses = courses.filter((c) => !perCourse.has(c.courseId)).length;
@@ -53,8 +58,8 @@ export async function adminDashboard({ me }) {
         panel('Enrolments by course', top.length ? barList(top) : emptyState({ title: 'No courses yet', text: 'Add a course to start enrolling students.', action: { label: 'Go to courses', href: '#/courses' } }),
           { subtitle: top.length ? 'The busiest courses' : null })),
       h('div', { class: 'grid-2' },
-        panel('Grade distribution', grades.length ? gradeColumns(gradeCounts(grades)) : emptyState({ iconName: 'award', title: 'No marks yet', text: 'Distribution appears when marks are entered.' }),
-          { subtitle: grades.length + ' of ' + plural(enrolments.length, 'enrolment') + ' graded' }),
+        panel('Grade distribution', completeGrades.length ? gradeColumns(gradeCounts(completeGrades)) : emptyState({ iconName: 'award', title: 'No marks yet', text: 'Distribution appears when marks are entered.' }),
+          { subtitle: completeGrades.length + ' of ' + plural(enrolments.length, 'enrolment') + ' with final grades' }),
         panel('Recent enrolments', recent.length ? h('div', { class: 'rows' }, recent.map((e) => h('a', { class: 'row', href: '#/students/' + e.studentId },
           avatar(e.student), h('span', { class: 'grow' }, h('span', { class: 't' }, e.student), h('span', { class: 's' }, e.courseCode + ' · ' + e.course)),
           h('span', { class: 'end muted' }, fmtDate(e.enrollmentDate))))) : emptyState({ title: 'No enrolments yet', text: 'Enrol students in courses from the Enrolments page.', action: { label: 'Go to enrolments', href: '#/enrolments' } }),
@@ -67,9 +72,10 @@ export async function adminDashboard({ me }) {
 export async function lecturerDashboard({ me }) {
   const [courses, enrolments, grades] = await Promise.all([load.myCourses(), load.enrolments(), load.grades()]);
   const gradeByEnrol = byId(grades, 'enrollmentId');
+  const completeGrades = grades.filter((g) => g.finalMark !== null && g.finalMark !== undefined);
   const enrolPerCourse = groupCount(enrolments, 'courseId');
-  const gradedPerCourse = groupCount(grades, 'courseId');
-  const waiting = enrolments.filter((e) => !gradeByEnrol.has(e.enrollmentId));
+  const gradedPerCourse = groupCount(completeGrades, 'courseId');
+  const waiting = enrolments.filter((e) => { const g = gradeByEnrol.get(e.enrollmentId); return !g || g.finalMark === null || g.finalMark === undefined; });
   const people = new Set(enrolments.map((e) => e.studentId)).size;
 
   const cards = courses.map((c) => {
@@ -82,14 +88,14 @@ export async function lecturerDashboard({ me }) {
     title: 'Dashboard', crumbs: [{ label: 'Dashboard' }], docTitle: 'Dashboard',
     hero: hello('', 'Your courses and the marks still to enter.'),
     content: h('div', { class: 'stack' },
-      kpis([['Courses taught', courses.length, '#/courses'], ['Students', people, '#/students'], ['Waiting for marks', waiting.length, '#/grades'], ['Marked', grades.length, '#/grades']]),
+      kpis([['Courses taught', courses.length, '#/courses'], ['Students', people, '#/students'], ['Waiting for marks', waiting.length, '#/grades'], ['Final grades ready', completeGrades.length, '#/grades']]),
       h('div', { class: 'grid-2' },
         panel('Waiting for marks', waiting.length ? h('div', { class: 'rows' }, waiting.slice(0, 6).map((e) => h('div', { class: 'row' },
           avatar(e.student), h('span', { class: 'grow' }, h('span', { class: 't' }, e.student), h('span', { class: 's' }, e.courseCode + ' · ' + e.studentNumber)),
           h('button', { type: 'button', class: 'btn secondary small', onclick: () => openMarks({ enrolment: e }) }, 'Enter marks'))))
           : emptyState({ iconName: 'check', title: 'All caught up', text: enrolments.length ? 'Every enrolled student has marks.' : 'No students are enrolled in your courses yet.' }),
         { subtitle: waiting.length > 6 ? 'Showing 6 of ' + waiting.length : null, action: waiting.length > 6 ? h('a', { class: 'btn ghost small', href: '#/grades' }, 'See all') : null }),
-        panel('Grade distribution', grades.length ? gradeColumns(gradeCounts(grades)) : emptyState({ iconName: 'award', title: 'No marks yet', text: 'Distribution appears when you enter marks.' }))),
+        panel('Grade distribution', completeGrades.length ? gradeColumns(gradeCounts(completeGrades)) : emptyState({ iconName: 'award', title: 'No marks yet', text: 'Distribution appears when you enter marks.' }))),
       h('section', { 'aria-labelledby': 'my-courses' }, h('h2', { id: 'my-courses', style: 'font-size:var(--fs-lg);margin-bottom:var(--s3)' }, 'My courses'),
         cards.length ? h('div', { class: 'grid-3' }, cards) : emptyState({ iconName: 'book', title: 'No courses assigned', text: 'An administrator assigns courses to lecturers. They will appear here.' }))),
   };
@@ -113,7 +119,7 @@ export async function studentDashboard({ me }) {
   const cards = enrolments.map((e) => {
     const c = courseById.get(e.courseId) || { courseId: e.courseId, courseCode: e.courseCode, courseName: e.course };
     const g = gradeByEnrol.get(e.enrollmentId);
-    return courseCard(c, { left: c.credits ? c.credits + ' credits' : '', right: g ? h('span', { class: 'split', style: 'gap:.5rem' }, mark(g.finalMark) + '%', stamp(g.letterGrade)) : 'Awaiting marks' });
+    return courseCard(c, { left: c.credits ? c.credits + ' credits' : '', right: g && g.finalMark != null ? h('span', { class: 'split', style: 'gap:.5rem' }, mark(g.finalMark) + '%', stamp(g.letterGrade)) : 'Awaiting final grade' });
   });
 
   const overview = h('div', { class: 'split' },

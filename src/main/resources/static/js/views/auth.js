@@ -5,8 +5,9 @@ import { setBusy, panel } from '../ui.js';
 
 function brandSide() {
   return h('div', { class: 'auth-brand' },
-    h('div', { class: 'brand-mark' }, icon('cap', 22)),
-    h('div', {}, h('h2', {}, 'Courses, enrolments and marks in one place.'), h('p', {}, 'Sign in with the details your institution gave you.')),
+    h('div', { class: 'brand-mark' }, icon('brand', 24)),
+    h('div', { class: 'auth-art', 'aria-hidden': 'true' }, h('div', { class: 'art-ring' }), h('div', { class: 'art-book' }, icon('brand', 52)), h('div', { class: 'art-dot' })),
+    h('div', { class: 'auth-copy' }, h('span', { class: 'eyebrow' }, 'The academic workspace'), h('h2', {}, 'A clearer view of the whole academic journey.'), h('p', {}, 'One considered space for people, courses, assessments and results.')),
     h('ul', {},
       h('li', {}, icon('check', 16), 'Students follow their courses and results'),
       h('li', {}, icon('check', 16), 'Lecturers enter marks for the courses they teach'),
@@ -64,8 +65,8 @@ export function loginScreen({ message, onDone }) {
     }
   });
   const card = h('div', { class: 'auth-card' },
-    h('div', { class: 'auth-top' }, h('div', { class: 'brand-mark' }, icon('cap', 18)), h('strong', {}, 'Student records')),
-    h('header', {}, h('h1', {}, 'Sign in'), h('p', {}, 'Welcome back.')), form);
+    h('div', { class: 'auth-top' }, h('div', { class: 'brand-mark' }, icon('brand', 20)), h('strong', {}, 'ATLAS')),
+    h('header', {}, h('span', { class: 'eyebrow' }, 'Your institution, connected'), h('h1', {}, 'Welcome back.'), h('p', {}, 'Sign in to continue to your academic workspace.')), form);
   setTimeout(() => user.focus(), 0);
   return authFrame(card);
 }

@@ -4,6 +4,7 @@ import { api, load } from '../api.js';
 import { panel, emptyState, dataTable, stamp, statusPill, progress, gradeColumns, gradeCounts, openForm, confirmDialog } from '../ui.js';
 import { byId, groupCount, courseCard, details, fullName, personCell, selectField, toolbarEnd } from './kit.js';
 import { openMarks } from './marks.js';
+import { assessmentList } from './assessments.js';
 import { courseForm } from './admin.js';
 
 /* ---------- lists for lecturers and students ---------- */
@@ -12,7 +13,8 @@ export async function courseCards({ me }) {
   const staff = me.role === 'LECTURER';
   const [courses, enrolments, grades] = await Promise.all([load.myCourses(), load.enrolments(), load.grades()]);
   const enrolPer = groupCount(enrolments, 'courseId');
-  const gradedPer = groupCount(grades, 'courseId');
+  const completeGrades = grades.filter((g) => g.finalMark !== null && g.finalMark !== undefined);
+  const gradedPer = groupCount(completeGrades, 'courseId');
   const gradeByEnrol = byId(grades, 'enrollmentId');
   const cards = courses.map((c) => {
     if (staff) {
@@ -21,7 +23,7 @@ export async function courseCards({ me }) {
     }
     const e = enrolments.find((x) => x.courseId === c.courseId);
     const g = e && gradeByEnrol.get(e.enrollmentId);
-    return courseCard(c, { left: c.credits + ' credits · Semester ' + c.semester, right: g ? h('span', { class: 'split', style: 'gap:.5rem' }, mark(g.finalMark) + '%', stamp(g.letterGrade)) : 'Awaiting marks' });
+    return courseCard(c, { left: c.credits + ' credits · Semester ' + c.semester, right: g && g.finalMark != null ? h('span', { class: 'split', style: 'gap:.5rem' }, mark(g.finalMark) + '%', stamp(g.letterGrade)) : 'Awaiting final grade' });
   });
   return {
     title: 'My courses', subtitle: staff ? 'The courses you teach.' : 'The courses you are enrolled in.', crumbs: [{ label: 'My courses' }],
@@ -34,10 +36,15 @@ export async function courseCards({ me }) {
 
 export async function courseDetail({ me, id, sub }) {
   const admin = me.role === 'ADMIN', student = me.role === 'STUDENT';
-  const [course, allEnrolments, grades] = await Promise.all([api('/courses/' + id), load.enrolments(), load.grades()]);
+  const [course, allEnrolments, grades] = await Promise.all([
+    api('/courses/' + id), load.enrolments(), load.grades(),
+  ]);
   const gradeByEnrol = byId(grades, 'enrollmentId');
-  const rows = allEnrolments.filter((e) => e.courseId === course.courseId).map((e) => ({ ...e, grade: gradeByEnrol.get(e.enrollmentId) }));
-  const graded = rows.filter((r) => r.grade);
+  const rows = allEnrolments.filter((e) => e.courseId === course.courseId)
+    .map((e) => ({ ...e, grade: gradeByEnrol.get(e.enrollmentId) }));
+  const graded = rows.filter((r) => r.grade && r.grade.finalMark !== null && r.grade.finalMark !== undefined);
+  const assessments = student && !rows[0] ? [] : await load.assessments(id);
+  const studentMarks = student && rows[0] ? await load.assessmentMarks(rows[0].enrollmentId) : [];
 
   let teachers = null;
   if (admin) {
@@ -49,7 +56,9 @@ export async function courseDetail({ me, id, sub }) {
   }
 
   const base = '#/courses/' + course.courseId;
-  const tabs = [['', 'Overview'], ...(student ? [['marks', 'My marks']] : [['students', 'Students', rows.length], ['marks', 'Marks']])];
+  const tabs = student
+    ? [['', 'Overview'], ['assessments', 'Assessments'], ['marks', 'My results']]
+    : [['', 'Overview'], ['students', 'Students', rows.length], ['assessments', 'Assessments', assessments.length], ['marks', 'Results']];
   const current = tabs.some((t) => t[0] === (sub || '')) ? (sub || '') : '';
 
   const hero = h('div', { class: 'hero' },
@@ -61,15 +70,19 @@ export async function courseDetail({ me, id, sub }) {
       h('a', { href: base + (key ? '/' + key : ''), 'aria-current': key === current ? 'page' : null }, label, count !== undefined ? h('span', { class: 'badge' }, count) : null))));
 
   const crumbs = [{ label: 'Courses', href: '#/courses' }, { label: course.courseCode }];
-  const docTitle = course.courseCode;
   let content;
   if (current === 'students') content = studentsTab({ me, course, rows });
-  else if (current === 'marks') content = student ? myMarks(rows[0]) : marksTab({ rows });
-  else content = overview({ me, course, rows, graded, teachers, grades: graded.map((r) => r.grade) });
-  return { title: course.courseName, hero, content, crumbs, docTitle };
+  else if (current === 'assessments') content = assessmentList({
+    course, assessments, student, studentMarks, canEdit: !student, canDelete: admin,
+  });
+  else if (current === 'marks') content = student
+    ? myMarks(rows[0], assessments, studentMarks, course.courseId)
+    : marksTab({ rows });
+  else content = overview({ me, course, rows, graded, teachers, grades: graded.map((r) => r.grade), assessments, studentMarks });
+  return { title: course.courseName, hero, content, crumbs, docTitle: course.courseCode };
 }
 
-function overview({ me, course, rows, graded, teachers, grades }) {
+function overview({ me, course, rows, graded, teachers, grades, assessments, studentMarks }) {
   const student = me.role === 'STUDENT';
   const about = panel('About this course', h('div', { class: 'stack', style: 'gap:var(--s4)' },
     course.description ? h('p', { style: 'white-space:pre-line' }, course.description) : h('p', { class: 'muted' }, 'No description has been added for this course.'),
@@ -77,28 +90,26 @@ function overview({ me, course, rows, graded, teachers, grades }) {
       ['Course code', course.courseCode], ['Credits', course.credits], ['Semester', course.semester], ['Department', course.department],
       ['Taught by', me.role === 'ADMIN' ? (teachers ? (teachers.length ? teachers.map(fullName).join(', ') : 'No lecturer assigned') : null) : me.role === 'LECTURER' ? 'You' : null],
     ])));
-  if (student) {
-    const r = rows[0];
-    return h('div', { class: 'grid-2' }, about, myMarks(r));
-  }
-  const progressPanel = panel('Progress', h('div', { class: 'stack' },
-    rows.length ? h('div', {}, h('div', { class: 'muted', style: 'font-size:var(--fs-sm);margin-bottom:.4rem' }, graded.length + ' of ' + plural(rows.length, 'student') + ' marked'), progress(graded.length / rows.length))
+  if (student) return h('div', { class: 'grid-2' }, about, myMarks(rows[0], assessments, studentMarks, course.courseId));
+
+  const progressPanel = panel('Marking progress', h('div', { class: 'stack' },
+    rows.length ? h('div', {}, h('div', { class: 'muted', style: 'font-size:var(--fs-sm);margin-bottom:.4rem' }, graded.length + ' of ' + plural(rows.length, 'student') + ' with final grades'), progress(graded.length / rows.length))
       : emptyState({ iconName: 'users', title: 'No students yet', text: me.role === 'ADMIN' ? 'Enrol students from the Students tab.' : 'An administrator enrols students in courses.' }),
     grades.length ? gradeColumns(gradeCounts(grades)) : null));
   return h('div', { class: 'grid-2' }, about, progressPanel);
 }
 
-function myMarks(row) {
-  if (!row || !row.grade) {
-    return panel('My marks', emptyState({ iconName: 'award', title: 'Awaiting marks', text: 'Your lecturer has not entered marks for this course yet.' }));
-  }
-  const g = row.grade;
-  const line = (label, weight, value) => h('tr', {}, h('th', { scope: 'row' }, label, h('small', { class: 'muted', style: 'display:block;font-weight:400' }, weight)), h('td', { class: 'num' }, mark(value) + '%'));
-  return panel('My marks', h('div', { class: 'stack' },
-    h('div', { class: 'split' }, h('strong', { style: 'font:600 var(--fs-2xl) var(--font-display)' }, mark(g.finalMark) + '%'), stamp(g.letterGrade, true)),
-    h('div', { class: 'table-scroll' }, h('table', { class: 'dt' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Component'), h('th', { scope: 'col', class: 'num' }, 'Mark'))),
-      h('tbody', {}, line('Assignment', '30% of final', g.assignmentMark), line('Test', '30% of final', g.testMark), line('Exam', '40% of final', g.examMark))))),
-  { subtitle: 'A is 75 and above, B 70, C 60, D 50. Below 50 is a fail.' });
+function myMarks(row, assessments, studentMarks, courseId) {
+  const complete = row && row.grade && row.grade.finalMark !== null && row.grade.finalMark !== undefined;
+  if (!row) return panel('My results', emptyState({ iconName: 'book', title: 'Not enrolled in this course', text: 'Assessment details and marks are available to students enrolled in this course.' }));
+  const result = complete
+    ? h('div', { class: 'split' }, h('strong', { style: 'font:600 var(--fs-2xl) var(--font-display)' }, mark(row.grade.finalMark) + '%'), stamp(row.grade.letterGrade, true))
+    : h('div', { class: 'assessment-progress-note' }, 'Your final grade will appear when every assessment is marked and the course weights total 100%.');
+  return panel('My results', h('div', { class: 'stack' },
+    result,
+    h('p', { class: 'muted' }, studentMarks.length + ' of ' + assessments.length + ' assessments have marks.'),
+    h('a', { class: 'btn secondary small', href: '#/courses/' + courseId + '/assessments' }, 'View assessment breakdown', icon('right', 14))),
+    { subtitle: complete ? 'Your final course result' : 'Assessment progress' });
 }
 
 function enrolDialog({ course, taken }) {
@@ -140,15 +151,14 @@ function studentsTab({ me, course, rows }) {
 
 function marksTab({ rows }) {
   return dataTable({
-    id: 'course-marks', rows, pageSize: 12, caption: 'Marks',
+    id: 'course-marks', rows, pageSize: 12, caption: 'Course results',
     searchText: (r) => r.student + ' ' + r.studentNumber, searchPlaceholder: 'Search students', defaultSort: 'student', rowLabel: (r) => r.student,
-    filters: [{ key: 'state', label: 'All students', options: [{ value: 'done', label: 'Marked' }, { value: 'todo', label: 'Waiting for marks' }], test: (r, v) => (v === 'done' ? !!r.grade : !r.grade) }],
+    filters: [{ key: 'state', label: 'All students', options: [{ value: 'done', label: 'Final grade ready' }, { value: 'todo', label: 'Still in progress' }], test: (r, v) => (v === 'done' ? !!(r.grade && r.grade.finalMark != null) : !(r.grade && r.grade.finalMark != null)) }],
     columns: [
       { key: 'student', label: 'Student', primary: true, sortValue: (r) => r.student, render: (r) => personCell(r.student, r.studentNumber) },
-      ...[['assignmentMark', 'Assignment'], ['testMark', 'Test'], ['examMark', 'Exam']].map(([k, label]) => ({ key: k, label, cls: 'num', sortValue: (r) => (r.grade ? r.grade[k] : -1), render: (r) => (r.grade ? mark(r.grade[k]) : h('span', { class: 'muted' }, '–')) })),
-      { key: 'final', label: 'Final', cls: 'num', sortValue: (r) => (r.grade ? r.grade.finalMark : -1), render: (r) => (r.grade ? mark(r.grade.finalMark) : h('span', { class: 'muted' }, '–')) },
+      { key: 'final', label: 'Final mark', cls: 'num', sortValue: (r) => (r.grade && r.grade.finalMark != null ? r.grade.finalMark : -1), render: (r) => (r.grade && r.grade.finalMark != null ? mark(r.grade.finalMark) + '%' : h('span', { class: 'muted' }, 'In progress')) },
       { key: 'grade', label: 'Grade', render: (r) => stamp(r.grade && r.grade.letterGrade) },
-      { key: 'do', label: '', cls: 'end', render: (r) => h('button', { type: 'button', class: 'btn secondary small', onclick: () => openMarks({ enrolment: r, grade: r.grade }) }, r.grade ? 'Edit' : 'Enter marks') },
+      { key: 'do', label: '', cls: 'end', render: (r) => h('button', { type: 'button', class: 'btn secondary small', onclick: () => openMarks({ enrolment: r }) }, 'Manage marks') },
     ],
     empty: { iconName: 'award', title: 'No students to mark', text: 'Marks can be entered once students are enrolled in this course.' },
   });
