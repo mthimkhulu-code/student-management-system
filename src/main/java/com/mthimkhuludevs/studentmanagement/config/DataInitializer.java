@@ -63,6 +63,8 @@ public class DataInitializer implements CommandLineRunner {
         admin.setEmail(adminEmail);
         admin.setPassword(passwordEncoder.encode(adminPassword));
         admin.setEnabled(true);
+        admin.setMustChangePassword(false);
+        admin.setTokenVersion(0);
         admin.setCreatedAt(LocalDateTime.now());
         admin.setRole(adminRole);
         userRepository.save(admin);

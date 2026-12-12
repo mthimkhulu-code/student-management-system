@@ -13,7 +13,7 @@ public class AppUserDetails extends User {
     public AppUserDetails(com.mthimkhuludevs.studentmanagement.models.User user) {
         super(user.getUsername(),
                 user.getPassword(),
-                !Boolean.FALSE.equals(user.getEnabled()),
+                Boolean.TRUE.equals(user.getEnabled()),
                 true, true, true,
                 List.of(new SimpleGrantedAuthority(user.getRole().getRoleName())));
         this.tokenVersion = user.currentTokenVersion();

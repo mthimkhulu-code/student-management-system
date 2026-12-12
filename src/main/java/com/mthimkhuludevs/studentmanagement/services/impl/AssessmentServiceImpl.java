@@ -1,4 +1,3 @@
-
 package com.mthimkhuludevs.studentmanagement.services.impl;
 
 import com.mthimkhuludevs.studentmanagement.dto.requests.AssessmentRequest;
@@ -38,7 +37,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     public AssessmentResponse createAssessment(AssessmentRequest request) {
         preventStudentModification();
 
-        Course course = courseRepository.findById(request.getCourseId())
+        Course course = courseRepository.findByIdForUpdate(request.getCourseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         currentUser.requireTeaches(course.getCourseId());
@@ -62,9 +61,12 @@ public class AssessmentServiceImpl implements AssessmentService {
     public AssessmentResponse updateAssessment(Long id, AssessmentRequest request) {
         preventStudentModification();
 
-        Assessment assessment = findAssessment(id);
+        Assessment assessment = assessmentRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
 
         Long existingCourseId = assessment.getCourse().getCourseId();
+        courseRepository.findByIdForUpdate(existingCourseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         currentUser.requireTeaches(existingCourseId);
 
@@ -122,9 +124,12 @@ public class AssessmentServiceImpl implements AssessmentService {
     public void deleteAssessment(Long id) {
         preventStudentModification();
 
-        Assessment assessment = findAssessment(id);
+        Assessment assessment = assessmentRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
 
         Long courseId = assessment.getCourse().getCourseId();
+        courseRepository.findByIdForUpdate(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         currentUser.requireTeaches(courseId);
 

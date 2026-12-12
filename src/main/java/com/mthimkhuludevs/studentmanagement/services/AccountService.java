@@ -43,6 +43,7 @@ public class AccountService {
         user.setPassword(passwordEncoder.encode(password));
         user.setEnabled(true);
         user.setMustChangePassword(true);
+        user.setTokenVersion(0);
         user.setCreatedAt(LocalDateTime.now());
         user.setRole(role);
         return new NewAccount(userRepository.save(user), new AccountCredentials(username, password));
