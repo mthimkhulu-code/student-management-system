@@ -6,6 +6,7 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PostConstruct;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +24,14 @@ public class JwtService {
 
     @Value("${jwt.expiration}")
     private long jwtExpiration;
+
+    @PostConstruct
+    public void validateConfiguration() {
+        if (jwtExpiration <= 0) {
+            throw new IllegalStateException("JWT expiration must be greater than zero.");
+        }
+        getSigningKey();
+    }
 
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
@@ -62,18 +71,17 @@ public class JwtService {
 
         String username = extractUsername(token);
 
-        return username.equals(userDetails.getUsername())
-                && !isTokenExpired(token);
+        Date expiration = extractExpiration(token);
+
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && expiration != null
+                && expiration.after(new Date());
     }
 
     public int extractTokenVersion(String token) {
         Integer version = extractClaim(token, claims -> claims.get("ver", Integer.class));
         return version == null ? 0 : version;
-    }
-
-    private boolean isTokenExpired(String token) {
-
-        return extractExpiration(token).before(new Date());
     }
 
     private Claims extractAllClaims(String token) {
