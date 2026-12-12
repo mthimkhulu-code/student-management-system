@@ -12,4 +12,6 @@ public interface LecturerCourseRepository extends JpaRepository<LecturerCourse, 
     List<LecturerCourse> findByLecturerLecturerId(Long lecturerId);
 
     Optional<LecturerCourse> findByLecturerLecturerIdAndCourseCourseId(Long lecturerId, Long courseId);
+
+    boolean existsByCourseCourseId(Long courseId);
 }

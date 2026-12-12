@@ -15,4 +15,6 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     List<Course> findByCourseNameContainingIgnoreCase(String courseName);
 
     boolean existsByCourseCode(String courseCode);
+
+    boolean existsByDepartmentDepartmentId(Long departmentId);
 }

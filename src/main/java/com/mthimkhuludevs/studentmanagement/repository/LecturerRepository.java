@@ -12,4 +12,6 @@ public interface LecturerRepository extends JpaRepository<Lecturer, Long> {
     Optional<Lecturer> findByUserUserId(Long userId);
 
     boolean existsByEmail(String email);
+
+    boolean existsByDepartmentDepartmentId(Long departmentId);
 }

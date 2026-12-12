@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import com.mthimkhuludevs.studentmanagement.repository.EnrollmentRepository;
+import com.mthimkhuludevs.studentmanagement.repository.AssessmentRepository;
+import com.mthimkhuludevs.studentmanagement.repository.ProgramCourseRepository;
+import com.mthimkhuludevs.studentmanagement.repository.LecturerCourseRepository;
 import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +29,9 @@ public class CourseServiceImpl implements CourseService {
     private final CourseRepository courseRepository;
     private final DepartmentRepository departmentRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final AssessmentRepository assessmentRepository;
+    private final ProgramCourseRepository programCourseRepository;
+    private final LecturerCourseRepository lecturerCourseRepository;
     private final CurrentUser currentUser;
 
     @Override
@@ -79,6 +85,7 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CourseResponse getCourseById(Long id) {
 
         Course course = courseRepository.findById(id)
@@ -88,6 +95,7 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CourseResponse> getAllCourses() {
 
         return courseRepository.findAll()
@@ -103,9 +111,29 @@ public class CourseServiceImpl implements CourseService {
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         if (enrollmentRepository.existsByCourseCourseId(id)) {
-            // Deleting would silently erase students' enrolments and marks.
-            throw new IllegalArgumentException("This course has enrolments. Remove them first.");
+            throw new IllegalArgumentException(
+                    "This course has enrolments. Remove them before deleting the course."
+            );
         }
+
+        if (!assessmentRepository.findByCourseCourseId(id).isEmpty()) {
+            throw new IllegalArgumentException(
+                    "This course has assessments. Remove them before deleting the course."
+            );
+        }
+
+        if (programCourseRepository.existsByCourseCourseId(id)) {
+            throw new IllegalArgumentException(
+                    "This course is assigned to one or more programs. Remove those assignments before deleting the course."
+            );
+        }
+
+        if (lecturerCourseRepository.existsByCourseCourseId(id)) {
+            throw new IllegalArgumentException(
+                    "This course is assigned to one or more lecturers. Remove those assignments before deleting the course."
+            );
+        }
+
         courseRepository.delete(course);
     }
 
@@ -124,6 +152,7 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CourseResponse> getMyCourses() {
         if (currentUser.isAdmin()) {
             return getAllCourses();
