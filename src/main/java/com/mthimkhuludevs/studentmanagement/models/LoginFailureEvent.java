@@ -21,6 +21,9 @@ public class LoginFailureEvent {
     @Column(nullable = false, length = 100)
     private String username;
 
+    @Column(nullable = false, length = 45)
+    private String clientIp;
+
     @Column(nullable = false)
     private Instant failedAt;
 }

@@ -9,9 +9,11 @@ import java.time.Instant;
 @Repository
 public interface LoginFailureEventRepository extends JpaRepository<LoginFailureEvent, Long> {
 
-    long countByUsernameAndFailedAtAfter(String username, Instant failedAt);
+    long countByUsernameAndClientIpAndFailedAtAfter(
+            String username, String clientIp, Instant failedAt);
 
-    void deleteByUsernameAndFailedAtBefore(String username, Instant failedAt);
+    void deleteByUsernameAndClientIpAndFailedAtBefore(
+            String username, String clientIp, Instant failedAt);
 
-    void deleteByUsername(String username);
+    void deleteByUsernameAndClientIp(String username, String clientIp);
 }

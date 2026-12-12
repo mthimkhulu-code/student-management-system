@@ -29,56 +29,55 @@ class LoginAttemptServiceTest {
     }
 
     @Test
-    void locksAfterFiveFailuresRegardlessOfUsernameCase() {
+    void locksAfterFiveFailuresFromTheSameIpRegardlessOfUsernameCase() {
         for (int i = 0; i < 4; i++) {
-            service.recordFailure("Admin");
+            service.recordFailure("Admin", "192.0.2.10");
         }
 
-        assertFalse(service.isLocked("admin"));
+        assertFalse(service.isLocked("admin", "192.0.2.10"));
 
-        service.recordFailure("ADMIN");
+        service.recordFailure("ADMIN", "192.0.2.10");
 
-        assertTrue(service.isLocked("admin"));
-        assertEquals(5, repository.countByUsernameAndFailedAtAfter(
-                "admin", Instant.now().minus(Duration.ofMinutes(15))));
+        assertTrue(service.isLocked("admin", "192.0.2.10"));
+        assertFalse(service.isLocked("admin", "192.0.2.11"));
     }
 
     @Test
-    void successfulLoginClearsTheFailedAttempts() {
+    void successfulLoginClearsFailuresForThatUsernameAndIp() {
         for (int i = 0; i < 5; i++) {
-            service.recordFailure("student1");
+            service.recordFailure("student1", "192.0.2.10");
         }
 
-        service.recordSuccess("student1");
+        service.recordSuccess("student1", "192.0.2.10");
 
-        assertFalse(service.isLocked("student1"));
-        assertEquals(0, repository.countByUsernameAndFailedAtAfter(
-                "student1", Instant.now().minus(Duration.ofMinutes(15))));
+        assertFalse(service.isLocked("student1", "192.0.2.10"));
+        assertEquals(0, repository.countByUsernameAndClientIpAndFailedAtAfter(
+                "student1", "192.0.2.10", Instant.now().minus(Duration.ofMinutes(15))));
     }
 
     @Test
     void failuresAfterTheLockPeriodStartANewCount() {
         LoginFailureEvent oldEvent = new LoginFailureEvent();
         oldEvent.setUsername("student1");
+        oldEvent.setClientIp("192.0.2.10");
         oldEvent.setFailedAt(Instant.now().minus(Duration.ofMinutes(16)));
         repository.save(oldEvent);
 
-        assertFalse(service.isLocked("student1"));
+        assertFalse(service.isLocked("student1", "192.0.2.10"));
 
-        service.recordFailure("student1");
+        service.recordFailure("student1", "192.0.2.10");
 
-        assertEquals(1, repository.countByUsernameAndFailedAtAfter(
-                "student1", Instant.now().minus(Duration.ofMinutes(15))));
+        assertEquals(1, repository.countByUsernameAndClientIpAndFailedAtAfter(
+                "student1", "192.0.2.10", Instant.now().minus(Duration.ofMinutes(15))));
     }
 
     @Test
-    void everyFailureIsStoredAsItsOwnEvent() {
-        for (int i = 0; i < 10; i++) {
-            service.recordFailure("student2");
+    void failuresFromDifferentIpsDoNotLockTheAccountForEachOther() {
+        for (int i = 0; i < 5; i++) {
+            service.recordFailure("student2", "192.0.2." + (i + 1));
         }
 
-        assertEquals(10, repository.countByUsernameAndFailedAtAfter(
-                "student2", Instant.now().minus(Duration.ofMinutes(15))));
-        assertTrue(service.isLocked("student2"));
+        assertFalse(service.isLocked("student2", "192.0.2.20"));
+        assertTrue(service.isLocked("student2", "192.0.2.1"));
     }
 }

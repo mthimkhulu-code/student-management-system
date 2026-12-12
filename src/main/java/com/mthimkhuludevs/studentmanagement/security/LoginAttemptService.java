@@ -20,35 +20,42 @@ public class LoginAttemptService {
     private final LoginFailureEventRepository loginFailureEventRepository;
 
     @Transactional(readOnly = true)
-    public boolean isLocked(String username) {
+    public boolean isLocked(String username, String clientIp) {
         Instant cutoff = Instant.now().minus(LOCK_TIME);
 
-        return loginFailureEventRepository.countByUsernameAndFailedAtAfter(
-                key(username), cutoff) >= MAX_FAILURES;
+        return loginFailureEventRepository.countByUsernameAndClientIpAndFailedAtAfter(
+                key(username), ipKey(clientIp), cutoff) >= MAX_FAILURES;
     }
 
     @Transactional
-    public void recordFailure(String username) {
+    public void recordFailure(String username, String clientIp) {
         String normalizedUsername = key(username);
+        String normalizedIp = ipKey(clientIp);
         Instant now = Instant.now();
         Instant cutoff = now.minus(LOCK_TIME);
 
-        loginFailureEventRepository.deleteByUsernameAndFailedAtBefore(
-                normalizedUsername, cutoff);
+        loginFailureEventRepository.deleteByUsernameAndClientIpAndFailedAtBefore(
+                normalizedUsername, normalizedIp, cutoff);
 
         LoginFailureEvent event = new LoginFailureEvent();
         event.setUsername(normalizedUsername);
+        event.setClientIp(normalizedIp);
         event.setFailedAt(now);
 
         loginFailureEventRepository.save(event);
     }
 
     @Transactional
-    public void recordSuccess(String username) {
-        loginFailureEventRepository.deleteByUsername(key(username));
+    public void recordSuccess(String username, String clientIp) {
+        loginFailureEventRepository.deleteByUsernameAndClientIp(
+                key(username), ipKey(clientIp));
     }
 
     private String key(String username) {
         return username.toLowerCase(Locale.ROOT);
+    }
+
+    private String ipKey(String clientIp) {
+        return clientIp == null || clientIp.isBlank() ? "unknown" : clientIp;
     }
 }
