@@ -1,7 +1,7 @@
 package com.mthimkhuludevs.studentmanagement.security;
 
-import com.mthimkhuludevs.studentmanagement.models.LoginAttempt;
-import com.mthimkhuludevs.studentmanagement.repository.LoginAttemptRepository;
+import com.mthimkhuludevs.studentmanagement.models.LoginFailureEvent;
+import com.mthimkhuludevs.studentmanagement.repository.LoginFailureEventRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,40 +17,35 @@ public class LoginAttemptService {
     private static final int MAX_FAILURES = 5;
     private static final Duration LOCK_TIME = Duration.ofMinutes(15);
 
-    private final LoginAttemptRepository loginAttemptRepository;
+    private final LoginFailureEventRepository loginFailureEventRepository;
 
     @Transactional(readOnly = true)
     public boolean isLocked(String username) {
-        return loginAttemptRepository.findById(key(username))
-                .filter(attempt -> !attempt.getLastFailedAt().plus(LOCK_TIME).isBefore(Instant.now()))
-                .map(attempt -> attempt.getFailedAttempts() >= MAX_FAILURES)
-                .orElse(false);
+        Instant cutoff = Instant.now().minus(LOCK_TIME);
+
+        return loginFailureEventRepository.countByUsernameAndFailedAtAfter(
+                key(username), cutoff) >= MAX_FAILURES;
     }
 
     @Transactional
     public void recordFailure(String username) {
         String normalizedUsername = key(username);
         Instant now = Instant.now();
+        Instant cutoff = now.minus(LOCK_TIME);
 
-        LoginAttempt attempt = loginAttemptRepository.findById(normalizedUsername)
-                .orElseGet(() -> {
-                    LoginAttempt newAttempt = new LoginAttempt();
-                    newAttempt.setUsername(normalizedUsername);
-                    newAttempt.setFailedAttempts(0);
-                    return newAttempt;
-                });
+        loginFailureEventRepository.deleteByUsernameAndFailedAtBefore(
+                normalizedUsername, cutoff);
 
-        boolean lockPeriodExpired = attempt.getLastFailedAt() == null
-                || attempt.getLastFailedAt().plus(LOCK_TIME).isBefore(now);
+        LoginFailureEvent event = new LoginFailureEvent();
+        event.setUsername(normalizedUsername);
+        event.setFailedAt(now);
 
-        attempt.setFailedAttempts(lockPeriodExpired ? 1 : attempt.getFailedAttempts() + 1);
-        attempt.setLastFailedAt(now);
-        loginAttemptRepository.save(attempt);
+        loginFailureEventRepository.save(event);
     }
 
     @Transactional
     public void recordSuccess(String username) {
-        loginAttemptRepository.deleteById(key(username));
+        loginFailureEventRepository.deleteByUsername(key(username));
     }
 
     private String key(String username) {

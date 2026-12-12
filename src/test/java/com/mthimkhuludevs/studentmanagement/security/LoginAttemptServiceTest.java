@@ -1,7 +1,7 @@
 package com.mthimkhuludevs.studentmanagement.security;
 
-import com.mthimkhuludevs.studentmanagement.models.LoginAttempt;
-import com.mthimkhuludevs.studentmanagement.repository.LoginAttemptRepository;
+import com.mthimkhuludevs.studentmanagement.models.LoginFailureEvent;
+import com.mthimkhuludevs.studentmanagement.repository.LoginFailureEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LoginAttemptServiceTest {
 
     @Autowired
-    private LoginAttemptRepository repository;
+    private LoginFailureEventRepository repository;
 
     @Autowired
     private LoginAttemptService service;
@@ -39,6 +39,8 @@ class LoginAttemptServiceTest {
         service.recordFailure("ADMIN");
 
         assertTrue(service.isLocked("admin"));
+        assertEquals(5, repository.countByUsernameAndFailedAtAfter(
+                "admin", Instant.now().minus(Duration.ofMinutes(15))));
     }
 
     @Test
@@ -50,21 +52,33 @@ class LoginAttemptServiceTest {
         service.recordSuccess("student1");
 
         assertFalse(service.isLocked("student1"));
-        assertFalse(repository.existsById("student1"));
+        assertEquals(0, repository.countByUsernameAndFailedAtAfter(
+                "student1", Instant.now().minus(Duration.ofMinutes(15))));
     }
 
     @Test
     void failuresAfterTheLockPeriodStartANewCount() {
-        LoginAttempt oldAttempt = new LoginAttempt();
-        oldAttempt.setUsername("student1");
-        oldAttempt.setFailedAttempts(5);
-        oldAttempt.setLastFailedAt(Instant.now().minus(Duration.ofMinutes(16)));
-        repository.save(oldAttempt);
+        LoginFailureEvent oldEvent = new LoginFailureEvent();
+        oldEvent.setUsername("student1");
+        oldEvent.setFailedAt(Instant.now().minus(Duration.ofMinutes(16)));
+        repository.save(oldEvent);
 
         assertFalse(service.isLocked("student1"));
 
         service.recordFailure("student1");
 
-        assertEquals(1, repository.findById("student1").orElseThrow().getFailedAttempts());
+        assertEquals(1, repository.countByUsernameAndFailedAtAfter(
+                "student1", Instant.now().minus(Duration.ofMinutes(15))));
+    }
+
+    @Test
+    void everyConcurrentFailureCanBeStoredAsItsOwnEvent() {
+        for (int i = 0; i < 10; i++) {
+            service.recordFailure("student2");
+        }
+
+        assertEquals(10, repository.countByUsernameAndFailedAtAfter(
+                "student2", Instant.now().minus(Duration.ofMinutes(15))));
+        assertTrue(service.isLocked("student2"));
     }
 }
