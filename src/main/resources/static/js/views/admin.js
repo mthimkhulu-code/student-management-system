@@ -233,7 +233,7 @@ export async function lecturerDetail({ id }) {
     ],
     content: h('div', { class: 'stack' },
       panel('Details', details([['Email', lecturer.email], ['Username', lecturer.email], ['Department', lecturer.department], ['Courses', mine.length]])),
-      h('section', {}, h('h2', { style: 'font-size:var(--fs-lg);margin-bottom:var(--s3)' }, 'Courses taught'),
+      h('section', {}, h('h2', { class: 'section-title' }, 'Courses taught'),
         mine.length ? h('div', { class: 'grid-3' }, mine.map((c) => courseCard(c, { left: plural(per.get(c.courseId) || 0, 'student'), right: c.credits + ' credits' })))
           : emptyState({ iconName: 'book', title: 'No courses assigned', text: 'Assign courses so this lecturer can see students and enter marks.', action: { label: 'Manage courses', icon: 'book', onClick: () => assignCourses(lecturer, courses) } }))),
   };

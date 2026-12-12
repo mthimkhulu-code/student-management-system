@@ -4,6 +4,7 @@ import { api, session, setToken, setExpiredHandler } from './api.js';
 import { renderShell, NAV, openPalette, shortcutOpensSearch, clearSearchCache } from './shell.js';
 import { skeletonPage, errorState } from './ui.js';
 import { loginScreen, forcedChangeScreen, accountView } from './views/auth.js';
+import { landingScreen } from './views/landing.js';
 import { VIEWS } from './views/index.js';
 
 const $app = document.getElementById('app');
@@ -20,24 +21,39 @@ function logout() {
   session.me = null;
   shell = null;
   clearSearchCache();
-  location.hash = '#/';
+  location.hash = '#/signin';
   route();
 }
 
 function afterAuth() { shell = null; location.hash = '#/'; route(); }
 
-setExpiredHandler(() => { shell = null; $app.replaceChildren(loginScreen({ message: 'Your session ended. Sign in again.', onDone: afterAuth })); document.title = 'ATLAS · Academic workspace'; });
+setExpiredHandler(() => { shell = null; $app.replaceChildren(loginScreen({ message: 'Your session ended. Sign in again.', onDone: afterAuth })); document.title = 'Sign in | ATLAS'; });
 
 function parse() {
   const [section = '', id, sub] = location.hash.replace(/^#\/?/, '').split('/');
   return { section, id: id || null, sub: sub || null };
 }
 
+// Signed out: "#/..." asks for the app, so show sign-in. Anything else is the front page or a section of it.
+function showPublic() {
+  const hash = location.hash;
+  if (hash.startsWith('#/') && hash !== '#/') {
+    if (!$app.querySelector('#u')) $app.replaceChildren(loginScreen({ onDone: afterAuth }));
+    document.title = 'Sign in | ATLAS';
+    window.scrollTo(0, 0);
+    return;
+  }
+  document.title = 'ATLAS student records';
+  if ($app.querySelector('.site')) return; // the browser handles the jump to a section
+  $app.replaceChildren(landingScreen());
+  const target = hash.length > 1 && !hash.startsWith('#/') ? document.getElementById(hash.slice(1)) : null;
+  if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+}
+
 async function route() {
   if (!session.token) {
     shell = null;
-    $app.replaceChildren(loginScreen({ onDone: afterAuth }));
-    document.title = 'Sign in · ATLAS';
+    showPublic();
     return;
   }
   if (!session.me) {
@@ -51,7 +67,7 @@ async function route() {
   if (me.mustChangePassword) {
     shell = null;
     $app.replaceChildren(forcedChangeScreen({ onDone: afterAuth, onLogout: logout }));
-    document.title = 'Choose a password · ATLAS';
+    document.title = 'Choose a password | ATLAS';
     return;
   }
   if (!shell || shell.user !== me.username) {
@@ -90,13 +106,17 @@ async function route() {
   shell.setCrumbs([{ label: 'Home', href: '#/' }, ...(section === '' && !result.crumbs ? [] : crumbs)].filter((c, i, a) => !(a.length > 1 && i === 0 && c.label === 'Home' && crumbs[0] && crumbs[0].label === 'Dashboard')));
   const nodes = [result.hero || pageHead(result), result.content];
   shell.page.replaceChildren(...nodes);
-  shell.page.classList.remove('enter');
-  void shell.page.offsetWidth;
-  shell.page.classList.add('enter');
-  document.title = (result.docTitle || result.title) + ' · ATLAS';
+  document.title = (result.docTitle || result.title) + ' | ATLAS';
   window.scrollTo(0, 0);
   if (!document.activeElement || document.activeElement === document.body) shell.page.focus({ preventScroll: true });
 }
+
+// The skip link must move focus, not change the address: the router owns the hash.
+document.querySelector('.skip').addEventListener('click', (e) => {
+  e.preventDefault();
+  const main = document.getElementById('page');
+  if (main) { main.setAttribute('tabindex', '-1'); main.focus(); }
+});
 
 window.addEventListener('hashchange', route);
 window.addEventListener('app:reload', route);
