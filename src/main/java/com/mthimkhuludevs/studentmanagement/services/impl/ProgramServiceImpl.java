@@ -50,6 +50,11 @@ public class ProgramServiceImpl implements ProgramService {
         Program program = programRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Program not found."));
 
+        if (programRepository.existsByProgramName(request.getProgramName())
+                && !program.getProgramName().equals(request.getProgramName())) {
+            throw new IllegalArgumentException("Program already exists.");
+        }
+
         program.setProgramName(request.getProgramName());
         program.setDuration(request.getDuration());
 
