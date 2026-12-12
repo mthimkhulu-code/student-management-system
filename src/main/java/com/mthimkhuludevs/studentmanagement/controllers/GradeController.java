@@ -17,6 +17,7 @@ public class GradeController {
     private final GradeService gradeService;
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     public ResponseEntity<GradeResponse> getGrade(
             @PathVariable Long id) {
 
