@@ -58,6 +58,11 @@ public class CourseServiceImpl implements CourseService {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
+        if (courseRepository.existsByCourseCode(request.getCourseCode())
+                && !course.getCourseCode().equals(request.getCourseCode())) {
+            throw new IllegalArgumentException("Course code already exists.");
+        }
+
         Department department = departmentRepository.findById(request.getDepartmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found."));
 
