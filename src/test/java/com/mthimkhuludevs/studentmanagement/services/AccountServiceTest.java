@@ -1,5 +1,6 @@
 package com.mthimkhuludevs.studentmanagement.services;
 
+import com.mthimkhuludevs.studentmanagement.dto.response.AccountCredentials;
 import com.mthimkhuludevs.studentmanagement.models.User;
 import com.mthimkhuludevs.studentmanagement.repository.RoleRepository;
 import com.mthimkhuludevs.studentmanagement.repository.UserRepository;
