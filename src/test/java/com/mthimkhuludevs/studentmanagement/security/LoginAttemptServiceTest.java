@@ -72,7 +72,7 @@ class LoginAttemptServiceTest {
     }
 
     @Test
-    void everyConcurrentFailureCanBeStoredAsItsOwnEvent() {
+    void everyFailureIsStoredAsItsOwnEvent() {
         for (int i = 0; i < 10; i++) {
             service.recordFailure("student2");
         }
