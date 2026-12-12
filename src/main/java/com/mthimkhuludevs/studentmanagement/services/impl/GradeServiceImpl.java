@@ -9,6 +9,15 @@ import com.mthimkhuludevs.studentmanagement.repository.EnrollmentRepository;
 import com.mthimkhuludevs.studentmanagement.repository.GradeRepository;
 import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import com.mthimkhuludevs.studentmanagement.services.GradeService;
+import com.mthimkhuludevs.studentmanagement.repository.AssessmentRepository;
+import com.mthimkhuludevs.studentmanagement.repository.AssessmentMarkRepository;
+import com.mthimkhuludevs.studentmanagement.models.Assessment;
+import com.mthimkhuludevs.studentmanagement.models.AssessmentMark;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +33,8 @@ public class GradeServiceImpl implements GradeService {
     private final GradeRepository gradeRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final CurrentUser currentUser;
+    private final AssessmentRepository assessmentRepository;
+    private final AssessmentMarkRepository assessmentMarkRepository;
 
     @Override
     public GradeResponse assignGrade(GradeRequest request) {
@@ -45,6 +56,85 @@ public class GradeServiceImpl implements GradeService {
         currentUser.requireTeaches(grade.getEnrollment().getCourse().getCourseId());
         // The enrolment of an existing grade never changes.
         applyMarks(grade, request);
+        return mapToResponse(gradeRepository.save(grade));
+    }
+
+    @Override
+    public GradeResponse recalculateGrade(Long enrollmentId) {
+
+        Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Enrollment not found."));
+
+        currentUser.requireTeaches(enrollment.getCourse().getCourseId());
+
+        List<Assessment> assessments = assessmentRepository
+                .findByCourseCourseId(enrollment.getCourse().getCourseId());
+
+        if (assessments.isEmpty()) {
+            throw new IllegalStateException("No assessments have been configured for this course.");
+        }
+
+        Grade grade = gradeRepository.findByEnrollmentEnrollmentId(enrollmentId)
+                .orElseGet(() -> {
+                    Grade newGrade = new Grade();
+                    newGrade.setEnrollment(enrollment);
+                    return newGrade;
+                });
+
+        List<AssessmentMark> marks = assessmentMarkRepository
+                .findByEnrollmentEnrollmentId(enrollmentId);
+
+        Map<Long, AssessmentMark> marksByAssessment = new HashMap<>();
+
+        for (AssessmentMark mark : marks) {
+            marksByAssessment.put(
+                    mark.getAssessment().getAssessmentId(),
+                    mark
+            );
+        }
+
+        BigDecimal totalWeight = BigDecimal.ZERO;
+
+        for (Assessment assessment : assessments) {
+            totalWeight = totalWeight.add(assessment.getWeight());
+        }
+
+        boolean allMarksPresent = assessments.stream()
+                .allMatch(assessment ->
+                        marksByAssessment.containsKey(assessment.getAssessmentId()));
+
+        // Clear the old fixed-weight grade fields.
+        grade.setAssignmentMark(null);
+        grade.setTestMark(null);
+        grade.setExamMark(null);
+
+        // Do not calculate a final grade until everything is complete.
+        if (totalWeight.compareTo(new BigDecimal("100")) != 0 || !allMarksPresent) {
+            grade.setFinalMark(null);
+            grade.setLetterGrade(null);
+
+            return mapToResponse(gradeRepository.save(grade));
+        }
+
+        BigDecimal finalMark = BigDecimal.ZERO;
+
+        for (Assessment assessment : assessments) {
+
+            AssessmentMark assessmentMark = marksByAssessment
+                .get(assessment.getAssessmentId());
+
+            BigDecimal contribution = assessmentMark.getMarkObtained()
+                .divide(assessment.getMaxMark(), 10, RoundingMode.HALF_UP)
+                .multiply(assessment.getWeight());
+
+            finalMark = finalMark.add(contribution);
+        }
+
+        finalMark = finalMark.setScale(2, RoundingMode.HALF_UP);
+
+        grade.setFinalMark(finalMark.doubleValue());
+        grade.setLetterGrade(letterGrade(finalMark.doubleValue()));
+
         return mapToResponse(gradeRepository.save(grade));
     }
 

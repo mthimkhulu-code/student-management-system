@@ -12,6 +12,7 @@ import com.mthimkhuludevs.studentmanagement.repository.AssessmentRepository;
 import com.mthimkhuludevs.studentmanagement.repository.EnrollmentRepository;
 import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import com.mthimkhuludevs.studentmanagement.services.AssessmentMarkService;
+import com.mthimkhuludevs.studentmanagement.services.GradeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class AssessmentMarkServiceImpl implements AssessmentMarkService {
     private final AssessmentRepository assessmentRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final CurrentUser currentUser;
+    private final GradeService gradeService;
 
     @Override
     public AssessmentMarkResponse assignMark(AssessmentMarkRequest request) {
@@ -57,7 +59,11 @@ public class AssessmentMarkServiceImpl implements AssessmentMarkService {
         assessmentMark.setEnrollment(enrollment);
         assessmentMark.setMarkObtained(request.getMarkObtained());
 
-        return mapToResponse(assessmentMarkRepository.save(assessmentMark));
+        AssessmentMark savedMark = assessmentMarkRepository.save(assessmentMark);
+
+        gradeService.recalculateGrade(enrollment.getEnrollmentId());
+
+        return mapToResponse(savedMark);
     }
 
     @Override
@@ -84,7 +90,13 @@ public class AssessmentMarkServiceImpl implements AssessmentMarkService {
 
         assessmentMark.setMarkObtained(request.getMarkObtained());
 
-        return mapToResponse(assessmentMarkRepository.save(assessmentMark));
+        AssessmentMark savedMark = assessmentMarkRepository.save(assessmentMark);
+
+        gradeService.recalculateGrade(
+                assessmentMark.getEnrollment().getEnrollmentId()
+        );
+
+        return mapToResponse(savedMark);
     }
 
     @Override
@@ -153,7 +165,11 @@ public class AssessmentMarkServiceImpl implements AssessmentMarkService {
                 assessmentMark.getAssessment().getCourse().getCourseId()
         );
 
+        Long enrollmentId = assessmentMark.getEnrollment().getEnrollmentId();
+
         assessmentMarkRepository.delete(assessmentMark);
+
+        gradeService.recalculateGrade(enrollmentId);
     }
 
     private Assessment findAssessment(Long id) {

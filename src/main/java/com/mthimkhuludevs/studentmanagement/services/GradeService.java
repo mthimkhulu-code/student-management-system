@@ -10,6 +10,8 @@ public interface GradeService {
 
     GradeResponse updateGrade(Long id, GradeRequest request);
 
+    GradeResponse recalculateGrade(Long enrollmentId);
+
     GradeResponse getGrade(Long id);
 
     void deleteGrade(Long id);
