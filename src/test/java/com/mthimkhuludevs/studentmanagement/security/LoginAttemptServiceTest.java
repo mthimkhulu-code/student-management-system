@@ -72,6 +72,28 @@ class LoginAttemptServiceTest {
     }
 
     @Test
+    void cleanupRemovesExpiredEventsAcrossAllUsersAndIps() {
+        LoginFailureEvent oldEvent = new LoginFailureEvent();
+        oldEvent.setUsername("inactive-user");
+        oldEvent.setClientIp("192.0.2.30");
+        oldEvent.setFailedAt(Instant.now().minus(Duration.ofMinutes(16)));
+        repository.save(oldEvent);
+
+        LoginFailureEvent recentEvent = new LoginFailureEvent();
+        recentEvent.setUsername("active-user");
+        recentEvent.setClientIp("192.0.2.31");
+        recentEvent.setFailedAt(Instant.now());
+        repository.save(recentEvent);
+
+        service.cleanupExpiredEvents();
+
+        assertEquals(0, repository.countByUsernameAndClientIpAndFailedAtAfter(
+                "inactive-user", "192.0.2.30", Instant.now().minus(Duration.ofMinutes(15))));
+        assertEquals(1, repository.countByUsernameAndClientIpAndFailedAtAfter(
+                "active-user", "192.0.2.31", Instant.now().minus(Duration.ofMinutes(15))));
+    }
+
+    @Test
     void failuresFromDifferentIpsDoNotLockTheAccountForEachOther() {
         for (int i = 0; i < 5; i++) {
             service.recordFailure("student2", "192.0.2." + (i + 1));

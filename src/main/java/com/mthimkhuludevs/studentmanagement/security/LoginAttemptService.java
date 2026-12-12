@@ -4,6 +4,7 @@ import com.mthimkhuludevs.studentmanagement.models.LoginFailureEvent;
 import com.mthimkhuludevs.studentmanagement.repository.LoginFailureEventRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
@@ -25,6 +26,12 @@ public class LoginAttemptService {
 
         return loginFailureEventRepository.countByUsernameAndClientIpAndFailedAtAfter(
                 key(username), ipKey(clientIp), cutoff) >= MAX_FAILURES;
+    }
+
+    @Scheduled(fixedRate = 3600000)
+    @Transactional
+    public void cleanupExpiredEvents() {
+        loginFailureEventRepository.deleteByFailedAtBefore(Instant.now().minus(LOCK_TIME));
     }
 
     @Transactional
