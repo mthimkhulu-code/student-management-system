@@ -49,17 +49,23 @@ the person must choose their own at first sign-in. Admins can reset a password f
 
 Plain HTML, CSS and JavaScript in `src/main/resources/static`. No build step.
 
+Signed-out visitors get a public front page; `#/signin` is the sign-in screen. The design notes,
+art direction and copy are in [docs/REDESIGN.md](docs/REDESIGN.md).
+
 ```
 static/
   index.html          page shell, loads the scripts and styles below
   css/tokens.css      colours, type scale, spacing, radii, light and dark themes
   css/components.css buttons, forms, tables, dialogs, menus, toasts, charts, states
   css/layout.css      app shell, sign-in, dashboards, course workspace, responsive rules
+  css/site.css        public front page
+  css/fonts/          self-hosted fonts (SIL Open Font License)
+  css/photos/         photographs for the front page, see docs/REDESIGN.md
   js/main.js          router and sign-in gating
   js/shell.js         sidebar, top bar, breadcrumbs, search palette
   js/api.js           the only place that talks to /api
   js/dom.js, ui.js    DOM helpers and shared components
-  js/views/           one file per area: auth, dashboard, admin, course, student
+  js/views/           one file per area: landing, auth, dashboard, admin, course, student
 ```
 
 Each role sees its own navigation and pages. The administrator manages everything, a lecturer sees

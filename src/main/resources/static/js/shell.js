@@ -52,7 +52,7 @@ export function renderShell(me, { onLogout }) {
     try { localStorage.setItem('sms.sidebar', next ? 'collapsed' : 'open'); } catch (e) { /* ignore */ }
   });
   const sidebar = h('aside', { class: 'sidebar', id: 'sidebar' },
-    h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, icon('brand', 21)), h('div', { class: 'brand-name' }, 'ATLAS', h('small', {}, 'ACADEMIC WORKSPACE'))),
+    h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, icon('brand', 18)), h('div', { class: 'brand-name' }, 'ATLAS')),
     nav, h('div', { class: 'sidebar-foot' }, collapseBtn));
 
   /* top bar */

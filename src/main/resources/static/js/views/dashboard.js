@@ -6,18 +6,14 @@ import { byId, groupCount, courseCard, fullName } from './kit.js';
 import { openMarks } from './marks.js';
 
 function kpis(items) {
-  return h('section', { class: 'panel kpis', 'aria-label': 'Overview' }, items.map(([label, n, href]) => {
+  return h('section', { class: 'kpis', 'aria-label': 'Overview' }, items.map(([label, n, href]) => {
     const value = h('strong');
     counter(value, n);
     return h(href ? 'a' : 'div', { class: 'kpi', href }, h('span', {}, label), value);
   }));
 }
 
-const hello = (name, text) => h('section', { class: 'greeting' },
-  h('div', { class: 'greeting-copy' }, h('div', { class: 'eyebrow' }, 'Your academic workspace'), h('h1', {}, greeting(name)), h('p', {}, text)),
-  h('div', { class: 'greeting-art', 'aria-hidden': 'true' },
-    h('div', { class: 'art-disc' }), h('div', { class: 'art-card' }, icon('brand', 48)),
-    h('span', { class: 'art-spark spark-one' }, '✳'), h('span', { class: 'art-spark spark-two' }, '✦')));
+const hello = (name, text) => h('section', { class: 'greeting' }, h('h1', {}, greeting(name)), h('p', {}, text));
 
 function todo(items) {
   const open = items.filter((i) => i.n > 0);
@@ -96,7 +92,7 @@ export async function lecturerDashboard({ me }) {
           : emptyState({ iconName: 'check', title: 'All caught up', text: enrolments.length ? 'Every enrolled student has marks.' : 'No students are enrolled in your courses yet.' }),
         { subtitle: waiting.length > 6 ? 'Showing 6 of ' + waiting.length : null, action: waiting.length > 6 ? h('a', { class: 'btn ghost small', href: '#/grades' }, 'See all') : null }),
         panel('Grade distribution', completeGrades.length ? gradeColumns(gradeCounts(completeGrades)) : emptyState({ iconName: 'award', title: 'No marks yet', text: 'Distribution appears when you enter marks.' }))),
-      h('section', { 'aria-labelledby': 'my-courses' }, h('h2', { id: 'my-courses', style: 'font-size:var(--fs-lg);margin-bottom:var(--s3)' }, 'My courses'),
+      h('section', { 'aria-labelledby': 'my-courses' }, h('h2', { id: 'my-courses', class: 'section-title' }, 'My courses'),
         cards.length ? h('div', { class: 'grid-3' }, cards) : emptyState({ iconName: 'book', title: 'No courses assigned', text: 'An administrator assigns courses to lecturers. They will appear here.' }))),
   };
 }
@@ -146,7 +142,7 @@ export async function studentDashboard({ me }) {
           h('span', { class: 'grow' }, h('span', { class: 't' }, g.course), h('span', { class: 's' }, 'Final mark ' + mark(g.finalMark) + '%')), stamp(g.letterGrade))))
           : emptyState({ iconName: 'award', title: 'No results yet', text: 'Marks appear here when your lecturers enter them.' }),
           { action: graded.length ? h('a', { class: 'btn ghost small', href: '#/grades' }, 'All grades') : null })),
-      h('section', { 'aria-labelledby': 'my-courses' }, h('h2', { id: 'my-courses', style: 'font-size:var(--fs-lg);margin-bottom:var(--s3)' }, 'My courses'),
+      h('section', { 'aria-labelledby': 'my-courses' }, h('h2', { id: 'my-courses', class: 'section-title' }, 'My courses'),
         cards.length ? h('div', { class: 'grid-3' }, cards) : emptyState({ iconName: 'book', title: 'Not enrolled yet', text: 'You are not enrolled in any courses. Contact your administrator if this looks wrong.' }))),
   };
 }

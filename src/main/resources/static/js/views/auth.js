@@ -3,19 +3,20 @@ import { h, icon, toast } from '../dom.js';
 import { api, session, setToken } from '../api.js';
 import { setBusy, panel } from '../ui.js';
 
-function brandSide() {
-  return h('div', { class: 'auth-brand' },
-    h('div', { class: 'brand-mark' }, icon('brand', 24)),
-    h('div', { class: 'auth-art', 'aria-hidden': 'true' }, h('div', { class: 'art-ring' }), h('div', { class: 'art-book' }, icon('brand', 52)), h('div', { class: 'art-dot' })),
-    h('div', { class: 'auth-copy' }, h('span', { class: 'eyebrow' }, 'The academic workspace'), h('h2', {}, 'A clearer view of the whole academic journey.'), h('p', {}, 'One considered space for people, courses, assessments and results.')),
-    h('ul', {},
-      h('li', {}, icon('check', 16), 'Students follow their courses and results'),
-      h('li', {}, icon('check', 16), 'Lecturers enter marks for the courses they teach'),
-      h('li', {}, icon('check', 16), 'Administrators manage people and academic records')));
-}
+const HELP = [
+  ['Students', 'Your username is your student number.'],
+  ['Lecturers', 'Your username is your email address.'],
+  ['First time here', 'Use the temporary password you were given. You will set your own next.'],
+  ['Forgot your password', 'Ask an administrator to reset it.'],
+];
 
-function authFrame(card) {
-  return h('div', { class: 'auth' }, brandSide(), h('main', { class: 'auth-form', id: 'page' }, card));
+function authFrame(card, { onLeave } = {}) {
+  const help = h('aside', { class: 'auth-help', 'aria-labelledby': 'help-title' }, h('h2', { id: 'help-title' }, 'Signing in'),
+    h('dl', {}, HELP.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))));
+  return h('div', { class: 'auth' },
+    h('header', { class: 'auth-bar' }, h('span', { class: 'wordmark' }, h('span', { class: 'brand-mark' }, icon('brand', 18)), 'ATLAS'),
+      onLeave ? null : h('a', { class: 'btn ghost', href: '#top' }, 'Back to home')),
+    h('main', { class: 'auth-main', id: 'page' }, card, help));
 }
 
 function passwordField(id, label, { autocomplete, hint } = {}) {
@@ -36,10 +37,9 @@ export function loginScreen({ message, onDone }) {
   const user = h('input', { id: 'u', name: 'username', autocomplete: 'username', maxlength: 100, autocapitalize: 'none', spellcheck: 'false', 'aria-describedby': 'u-err' });
   const userErr = h('div', { class: 'field-error', id: 'u-err' });
   const pass = passwordField('p', 'Password', { autocomplete: 'current-password' });
-  const go = h('button', { class: 'btn', type: 'submit', style: 'min-height:2.6rem' }, 'Sign in');
+  const go = h('button', { class: 'btn large', type: 'submit' }, 'Sign in');
   const form = h('form', { novalidate: true }, error,
-    h('div', { class: 'field' }, h('label', { for: 'u' }, 'Username'), user,
-      h('span', { class: 'hint' }, 'Students use their student number. Lecturers use their email address.'), userErr),
+    h('div', { class: 'field' }, h('label', { for: 'u' }, 'Username'), user, userErr),
     pass.el, go);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -65,8 +65,7 @@ export function loginScreen({ message, onDone }) {
     }
   });
   const card = h('div', { class: 'auth-card' },
-    h('div', { class: 'auth-top' }, h('div', { class: 'brand-mark' }, icon('brand', 20)), h('strong', {}, 'ATLAS')),
-    h('header', {}, h('span', { class: 'eyebrow' }, 'Your institution, connected'), h('h1', {}, 'Welcome back.'), h('p', {}, 'Sign in to continue to your academic workspace.')), form);
+    h('header', {}, h('h1', {}, 'Sign in'), h('p', {}, 'Use the details your administrator gave you.')), form);
   setTimeout(() => user.focus(), 0);
   return authFrame(card);
 }
@@ -109,11 +108,10 @@ function passwordForm({ forced, onDone }) {
 export function forcedChangeScreen({ onDone, onLogout }) {
   const f = passwordForm({ forced: true, onDone });
   const card = h('div', { class: 'auth-card' },
-    h('div', { class: 'auth-top' }, h('div', { class: 'brand-mark' }, icon('cap', 18)), h('strong', {}, 'Student records')),
     h('header', {}, h('h1', {}, 'Choose your password'), h('p', {}, 'You signed in with a temporary password. Set your own to continue.')),
     f.form, h('button', { type: 'button', class: 'btn ghost', onclick: onLogout }, 'Sign out instead'));
   setTimeout(f.focus, 0);
-  return authFrame(card);
+  return authFrame(card, { onLeave: onLogout });
 }
 
 export async function accountView({ me, onDone }) {

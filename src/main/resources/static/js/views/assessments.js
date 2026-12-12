@@ -1,5 +1,5 @@
 // Configurable assessment setup and marks. Final grades are calculated by the backend.
-import { h, icon, toast, mark, fmtDate } from '../dom.js';
+import { h, icon, toast, mark, plural, fmtDate, reload } from '../dom.js';
 import { api } from '../api.js';
 import { openForm, stamp, confirmDialog } from '../ui.js';
 
@@ -61,7 +61,7 @@ export async function openEnrollmentMarks(enrolment) {
         const progress = h('div', { class: 'assessment-preview', 'aria-live': 'polite' });
         const paint = () => {
           const entered = assessments.filter((a) => controls['assessment_' + a.assessmentId].value.trim() !== '').length;
-          const totalWeight = assessments.reduce((sum, a) => sum + Number(a.weight), 0);
+          const totalWeight = Math.round(assessments.reduce((sum, a) => sum + Number(a.weight), 0) * 100) / 100;
           progress.replaceChildren(
             h('strong', {}, entered + ' of ' + assessments.length + ' assessments entered'),
             h('span', {}, totalWeight === 100 ? 'The course is configured for a 100% final grade.' : 'Current assessment weights total ' + totalWeight + '%.')
@@ -102,20 +102,20 @@ export function assessmentList({ course, assessments, studentMarks = [], student
   if (!assessments.length) {
     return h('div', { class: 'assessment-empty' },
       h('div', { class: 'assessment-empty-mark' }, icon('clipboard', 28)),
-      h('h3', {}, 'Your assessment plan starts here'),
+      h('h3', {}, 'No assessments yet'),
       h('p', {}, student ? 'Your lecturer has not published assessments for this course yet.' : 'Create the assessments that make up this course grade. Their weights must add up to 100% before a final grade can be calculated.'),
       canEdit ? h('button', { type: 'button', class: 'btn', onclick: () => assessmentForm(course) }, icon('plus', 16), 'Create first assessment') : null);
   }
 
   const markByAssessment = new Map(studentMarks.map((m) => [m.assessmentId, m]));
-  const totalWeight = assessments.reduce((sum, a) => sum + Number(a.weight), 0);
+  const totalWeight = Math.round(assessments.reduce((sum, a) => sum + Number(a.weight), 0) * 100) / 100;
   return h('div', { class: 'assessment-workspace' },
     h('div', { class: 'assessment-summary' },
-      h('div', {}, h('span', { class: 'eyebrow' }, 'Assessment structure'), h('strong', {}, assessments.length + ' components')),
-      h('div', { class: 'assessment-weight' + (Math.round(totalWeight * 100) / 100 === 100 ? ' complete' : '') },
-        h('strong', {}, totalWeight + '%'), h('span', {}, Math.round(totalWeight * 100) / 100 === 100 ? 'Weight allocated' : 'Weight allocated · ' + (100 - totalWeight) + '% remaining')),
+      h('div', {}, h('strong', {}, plural(assessments.length, 'assessment')), h('span', {}, 'Weights must total 100% for a final mark.')),
+      h('div', { class: 'assessment-weight' + (totalWeight === 100 ? ' complete' : '') },
+        h('strong', {}, totalWeight + '%'), h('span', {}, totalWeight === 100 ? 'Weight allocated' : 'Weight allocated, ' + mark(100 - totalWeight) + '% remaining')),
       canEdit ? h('button', { type: 'button', class: 'btn', onclick: () => assessmentForm(course) }, icon('plus', 15), 'Add assessment') : null),
-    h('div', { class: 'assessment-list' }, assessments.map((a, index) => {
+    h('div', { class: 'assessment-list' }, assessments.map((a) => {
       const result = markByAssessment.get(a.assessmentId);
       const actions = [];
       if (canEdit) actions.push(h('button', { type: 'button', class: 'btn secondary small', onclick: () => assessmentForm(course, a) }, icon('edit', 14), 'Edit'));
@@ -127,7 +127,6 @@ export function assessmentList({ course, assessments, studentMarks = [], student
         onConfirm: async () => { await api('/assessments/' + a.assessmentId, { method: 'DELETE' }); toast('Assessment deleted.', 'success'); reload(); },
       }) }, icon('trash', 14)));
       return h('article', { class: 'assessment-card' },
-        h('div', { class: 'assessment-index' }, String(index + 1).padStart(2, '0')),
         h('div', { class: 'assessment-main' },
           h('div', { class: 'assessment-title-row' }, h('h3', {}, a.name), h('span', { class: 'weight-chip' }, a.weight + '%')),
           h('div', { class: 'assessment-meta' }, h('span', {}, 'Out of ' + a.maxMark), h('span', {}, a.dueDate ? 'Due ' + fmtDate(a.dueDate) : 'No due date')),
