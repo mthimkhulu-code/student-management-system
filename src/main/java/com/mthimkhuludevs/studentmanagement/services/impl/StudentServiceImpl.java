@@ -67,15 +67,18 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     public StudentResponse getStudentById(Long id) {
-        if (currentUser.isStudent() && !currentUser.student().getStudentId().equals(id)) {
-            throw new AccessDeniedException("Students can only view their own record.");
-        }
-        if (currentUser.isLecturer()) {
+        if (currentUser.isStudent()) {
+            if (!currentUser.student().getStudentId().equals(id)) {
+                throw new AccessDeniedException("Students can only view their own record.");
+            }
+        } else if (currentUser.isLecturer()) {
             Set<Long> courses = currentUser.taughtCourseIds();
             if (courses.isEmpty()
                     || !enrollmentRepository.existsByStudentStudentIdAndCourseCourseIdIn(id, courses)) {
                 throw new AccessDeniedException("That student is not in your courses.");
             }
+        } else if (!currentUser.isAdmin()) {
+            throw new AccessDeniedException("You do not have permission to view student records.");
         }
         return forViewer(mapToResponse(findStudent(id)));
     }
