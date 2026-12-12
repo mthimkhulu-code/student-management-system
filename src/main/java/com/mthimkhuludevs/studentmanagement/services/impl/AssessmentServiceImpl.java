@@ -93,6 +93,8 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         currentUser.requireTeaches(assessment.getCourse().getCourseId());
 
+        currentUser.requireEnrolled(assessment.getCourse().getCourseId());
+
         return mapToResponse(assessment);
     }
 
@@ -104,6 +106,8 @@ public class AssessmentServiceImpl implements AssessmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         currentUser.requireTeaches(courseId);
+
+        currentUser.requireEnrolled(courseId);
 
         return assessmentRepository.findByCourseCourseId(courseId)
             .stream()

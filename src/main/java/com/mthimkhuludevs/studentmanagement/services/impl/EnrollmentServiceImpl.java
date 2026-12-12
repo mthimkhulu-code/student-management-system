@@ -35,6 +35,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
         Course course = courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
+        currentUser.requireTeaches(course.getCourseId());
         if (enrollmentRepository.existsByStudentStudentIdAndCourseCourseId(
                 student.getStudentId(), course.getCourseId())) {
             throw new IllegalArgumentException("That student is already enrolled in this course.");
