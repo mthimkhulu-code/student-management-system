@@ -59,4 +59,6 @@ export const load = {
   departments: () => api('/departments'),
   enrolments: () => api('/enrollments'),
   grades: () => api('/grades'),
+  assessments: (courseId) => api('/assessments/course/' + courseId),
+  assessmentMarks: (enrollmentId) => api('/assessment-marks/enrollment/' + enrollmentId),
 };

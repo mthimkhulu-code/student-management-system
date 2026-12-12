@@ -65,6 +65,7 @@ public class CourseController {
         return ResponseEntity.ok("Course deleted successfully.");
     }
 
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     @GetMapping("/mine")
     public List<CourseResponse> getMyCourses() {
         return courseService.getMyCourses();

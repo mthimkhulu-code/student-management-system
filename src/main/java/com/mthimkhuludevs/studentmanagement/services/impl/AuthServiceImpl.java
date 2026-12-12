@@ -35,18 +35,18 @@ public class AuthServiceImpl implements AuthService {
     private final CurrentUser currentUser;
 
     @Override
-    public LoginResponse login(LoginRequest request) {
-        if (loginAttempts.isLocked(request.getUsername())) {
+    public LoginResponse login(LoginRequest request, String clientIp) {
+        if (loginAttempts.isLocked(request.getUsername(), clientIp)) {
             throw new TooManyAttemptsException("Too many failed attempts. Try again in 15 minutes.");
         }
         try {
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
                     request.getUsername(), request.getPassword()));
         } catch (AuthenticationException e) {
-            loginAttempts.recordFailure(request.getUsername());
+            loginAttempts.recordFailure(request.getUsername(), clientIp);
             throw e;
         }
-        loginAttempts.recordSuccess(request.getUsername());
+        loginAttempts.recordSuccess(request.getUsername(), clientIp);
 
         User user = userRepository.findByUsername(request.getUsername()).orElseThrow();
         return respond(user, "Login successful.");

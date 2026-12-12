@@ -139,9 +139,9 @@ export async function studentDetail({ me, id }) {
   const table = simpleTable([
     { key: 'course', label: 'Course', primary: true, render: (r) => h('span', { class: 'cell-person' }, h('span', {}, r.courseCode, h('small', {}, r.course))) },
     { key: 'date', label: 'Enrolled', render: (r) => fmtDate(r.enrollmentDate) },
-    { key: 'final', label: 'Final mark', cls: 'num', render: (r) => (r.grade ? mark(r.grade.finalMark) + '%' : h('span', { class: 'muted' }, '–')) },
+    { key: 'final', label: 'Final mark', cls: 'num', render: (r) => (r.grade && r.grade.finalMark != null ? mark(r.grade.finalMark) + '%' : h('span', { class: 'muted' }, '–')) },
     { key: 'grade', label: 'Grade', render: (r) => stamp(r.grade && r.grade.letterGrade) },
-    { key: 'a', label: '', cls: 'end', render: (r) => h('button', { type: 'button', class: 'btn ghost small', onclick: () => openMarks({ enrolment: r, grade: r.grade }) }, r.grade ? 'Edit marks' : 'Enter marks') },
+    { key: 'a', label: '', cls: 'end', render: (r) => h('button', { type: 'button', class: 'btn ghost small', onclick: () => openMarks({ enrolment: r }) }, r.grade ? 'Edit marks' : 'Enter marks') },
   ], rows, { iconName: 'book', title: 'No enrolments', text: 'This student is not enrolled in any course yet.' });
 
   return {
@@ -152,8 +152,8 @@ export async function studentDetail({ me, id }) {
         panel('Details', details([['Student number', student.studentNumber], ['Programme', student.program], ['Year of study', student.yearLevel], ['Status', statusPill(student.status)],
           ['Email', student.email], ['Phone', student.phone], ['Date of birth', student.dateOfBirth ? fmtDate(student.dateOfBirth) : null], ['Gender', student.gender], ['Address', student.address]]),
         { subtitle: admin ? null : 'Contact details are visible to administrators only.' }),
-        panel('Summary', details([['Courses', rows.length], ['Marked', rows.filter((r) => r.grade).length],
-          ['Average mark', rows.some((r) => r.grade) ? mark(rows.filter((r) => r.grade).reduce((s, r) => s + r.grade.finalMark, 0) / rows.filter((r) => r.grade).length) + '%' : null]]))),
+        panel('Summary', details([['Courses', rows.length], ['Final grades ready', rows.filter((r) => r.grade && r.grade.finalMark != null).length],
+          ['Average mark', rows.some((r) => r.grade && r.grade.finalMark != null) ? mark(rows.filter((r) => r.grade && r.grade.finalMark != null).reduce((s, r) => s + r.grade.finalMark, 0) / rows.filter((r) => r.grade && r.grade.finalMark != null).length) + '%' : null]]))),
       titled('Courses and marks', table, admin ? null : 'Only the courses you teach are shown.')),
   };
 }
@@ -425,29 +425,35 @@ export async function enrolmentsList() {
 
 export async function marksList({ me }) {
   const admin = me.role === 'ADMIN';
-  const [enrolments, grades, courses] = await Promise.all([load.enrolments(), load.grades(), admin ? load.courses() : load.myCourses()]);
+  const [enrolments, grades, courses] = await Promise.all([
+    load.enrolments(), load.grades(), admin ? load.courses() : load.myCourses(),
+  ]);
   const gradeByEnrol = byId(grades, 'enrollmentId');
   const rows = enrolments.map((e) => ({ ...e, grade: gradeByEnrol.get(e.enrollmentId) }));
-  const num = (k, label) => ({ key: k, label, cls: 'num', sortValue: (r) => (r.grade ? r.grade[k] : -1), render: (r) => (r.grade ? mark(r.grade[k]) : h('span', { class: 'muted' }, '–')) });
+  const hasFinal = (r) => !!(r.grade && r.grade.finalMark !== null && r.grade.finalMark !== undefined);
   return {
-    title: admin ? 'Grades' : 'Marks', subtitle: 'Final mark is 30% assignment, 30% test and 40% exam.', crumbs: [{ label: admin ? 'Grades' : 'Marks' }],
+    title: admin ? 'Grades' : 'Marks',
+    subtitle: 'Final grades are calculated from the assessment weights configured for each course.',
+    crumbs: [{ label: admin ? 'Grades' : 'Marks' }],
     content: dataTable({
-      id: 'marks', rows, pageSize: 12, caption: 'Marks', defaultSort: 'student', searchText: (r) => r.student + ' ' + r.studentNumber + ' ' + r.courseCode, searchPlaceholder: 'Search student or course', rowLabel: (r) => r.student + ' in ' + r.courseCode,
+      id: 'marks', rows, pageSize: 12, caption: 'Course results', defaultSort: 'student',
+      searchText: (r) => r.student + ' ' + r.studentNumber + ' ' + r.courseCode,
+      searchPlaceholder: 'Search student or course', rowLabel: (r) => r.student + ' in ' + r.courseCode,
       filters: [
         { key: 'course', label: 'All courses', options: courses.map((c) => ({ value: c.courseId, label: c.courseCode })), test: (r, v) => String(r.courseId) === String(v) },
-        { key: 'state', label: 'Marked and waiting', options: [{ value: 'todo', label: 'Waiting for marks' }, { value: 'done', label: 'Marked' }], test: (r, v) => (v === 'done' ? !!r.grade : !r.grade) },
+        { key: 'state', label: 'Final grade status', options: [{ value: 'todo', label: 'In progress' }, { value: 'done', label: 'Final grade ready' }], test: (r, v) => (v === 'done' ? hasFinal(r) : !hasFinal(r)) },
       ],
       columns: [
         { key: 'student', label: 'Student', sortValue: (r) => r.student, render: (r) => personCell(r.student, r.studentNumber), primary: true },
         { key: 'course', label: 'Course', sortValue: (r) => r.courseCode, render: (r) => h('a', { href: '#/courses/' + r.courseId }, r.courseCode) },
-        num('assignmentMark', 'Assignment'), num('testMark', 'Test'), num('examMark', 'Exam'), num('finalMark', 'Final'),
-        { key: 'grade', label: 'Grade', sortValue: (r) => (r.grade ? r.grade.letterGrade : 'Z'), render: (r) => stamp(r.grade && r.grade.letterGrade) },
+        { key: 'final', label: 'Final mark', cls: 'num', sortValue: (r) => hasFinal(r) ? r.grade.finalMark : -1, render: (r) => hasFinal(r) ? mark(r.grade.finalMark) + '%' : h('span', { class: 'muted' }, 'In progress') },
+        { key: 'grade', label: 'Grade', sortValue: (r) => (r.grade ? r.grade.letterGrade || 'Z' : 'Z'), render: (r) => stamp(r.grade && r.grade.letterGrade) },
       ],
       actions: (r) => [
-        { label: r.grade ? 'Edit marks' : 'Enter marks', icon: 'edit', onClick: () => openMarks({ enrolment: r, grade: r.grade }) },
-        ...(admin && r.grade ? [{ divider: true }, { label: 'Delete marks', icon: 'trash', danger: true, onClick: () => remove({ title: 'Delete marks for ' + r.student + '?', message: 'The marks for ' + r.courseCode + ' are removed. The enrolment stays.', path: '/grades/' + r.grade.gradeId, toastText: 'Marks deleted.' }) }] : []),
+        { label: 'Manage assessment marks', icon: 'edit', onClick: () => openMarks({ enrolment: r }) },
+        { label: 'Open course assessments', icon: 'clipboard', onClick: () => { location.hash = '#/courses/' + r.courseId + '/assessments'; } },
       ],
-      empty: { iconName: 'award', title: 'Nothing to mark yet', text: admin ? 'Marks appear here once students are enrolled in courses.' : 'Marks appear here once students are enrolled in courses you teach.' },
+      empty: { iconName: 'award', title: 'No course results yet', text: admin ? 'Results appear once students are enrolled and assessments are marked.' : 'Results appear once assessments are marked in courses you teach.' },
     }),
   };
 }

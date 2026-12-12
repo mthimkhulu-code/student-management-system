@@ -4,6 +4,7 @@ import com.mthimkhuludevs.studentmanagement.dto.requests.ChangePasswordRequest;
 import com.mthimkhuludevs.studentmanagement.dto.requests.LoginRequest;
 import com.mthimkhuludevs.studentmanagement.dto.response.LoginResponse;
 import com.mthimkhuludevs.studentmanagement.services.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,9 +20,10 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
-            @Valid @RequestBody LoginRequest request) {
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest) {
 
-        LoginResponse response = authService.login(request);
+        LoginResponse response = authService.login(request, httpRequest.getRemoteAddr());
 
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

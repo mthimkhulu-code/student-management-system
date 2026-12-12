@@ -12,4 +12,8 @@ public interface ProgramCourseRepository extends JpaRepository<ProgramCourse, Lo
     List<ProgramCourse> findByProgramProgramId(Long programId);
 
     Optional<ProgramCourse> findByProgramProgramIdAndCourseCourseId(Long programId, Long courseId);
+
+    boolean existsByProgramProgramId(Long programId);
+
+    boolean existsByCourseCourseId(Long courseId);
 }

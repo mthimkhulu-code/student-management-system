@@ -1,4 +1,3 @@
-
 package com.mthimkhuludevs.studentmanagement.services.impl;
 
 import com.mthimkhuludevs.studentmanagement.dto.requests.AssessmentRequest;
@@ -8,6 +7,7 @@ import com.mthimkhuludevs.studentmanagement.models.Assessment;
 import com.mthimkhuludevs.studentmanagement.models.Course;
 import com.mthimkhuludevs.studentmanagement.models.Enrollment;
 import com.mthimkhuludevs.studentmanagement.repository.AssessmentRepository;
+import com.mthimkhuludevs.studentmanagement.repository.AssessmentMarkRepository;
 import com.mthimkhuludevs.studentmanagement.repository.CourseRepository;
 import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import com.mthimkhuludevs.studentmanagement.services.AssessmentService;
@@ -27,6 +27,7 @@ import java.util.List;
 public class AssessmentServiceImpl implements AssessmentService {
 
     private final AssessmentRepository assessmentRepository;
+    private final AssessmentMarkRepository assessmentMarkRepository;
     private final CourseRepository courseRepository;
     private final CurrentUser currentUser;
     private final EnrollmentRepository enrollmentRepository;
@@ -36,7 +37,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     public AssessmentResponse createAssessment(AssessmentRequest request) {
         preventStudentModification();
 
-        Course course = courseRepository.findById(request.getCourseId())
+        Course course = courseRepository.findByIdForUpdate(request.getCourseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         currentUser.requireTeaches(course.getCourseId());
@@ -60,9 +61,12 @@ public class AssessmentServiceImpl implements AssessmentService {
     public AssessmentResponse updateAssessment(Long id, AssessmentRequest request) {
         preventStudentModification();
 
-        Assessment assessment = findAssessment(id);
+        Assessment assessment = assessmentRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
 
         Long existingCourseId = assessment.getCourse().getCourseId();
+        courseRepository.findByIdForUpdate(existingCourseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         currentUser.requireTeaches(existingCourseId);
 
@@ -73,6 +77,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         }
 
         validateTotalWeight(existingCourseId, request.getWeight(), id);
+        validateExistingMarks(id, request.getMaxMark());
 
         applyRequest(assessment, request);
 
@@ -93,6 +98,8 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         currentUser.requireTeaches(assessment.getCourse().getCourseId());
 
+        currentUser.requireEnrolled(assessment.getCourse().getCourseId());
+
         return mapToResponse(assessment);
     }
 
@@ -105,6 +112,8 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         currentUser.requireTeaches(courseId);
 
+        currentUser.requireEnrolled(courseId);
+
         return assessmentRepository.findByCourseCourseId(courseId)
             .stream()
             .map(this::mapToResponse)
@@ -115,9 +124,12 @@ public class AssessmentServiceImpl implements AssessmentService {
     public void deleteAssessment(Long id) {
         preventStudentModification();
 
-        Assessment assessment = findAssessment(id);
+        Assessment assessment = assessmentRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
 
         Long courseId = assessment.getCourse().getCourseId();
+        courseRepository.findByIdForUpdate(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
 
         currentUser.requireTeaches(courseId);
 
@@ -148,6 +160,19 @@ public class AssessmentServiceImpl implements AssessmentService {
         if (totalWeight.compareTo(new BigDecimal("100.00")) > 0) {
             throw new IllegalArgumentException(
                     "The total assessment weight for a course cannot exceed 100%."
+            );
+        }
+    }
+
+    private void validateExistingMarks(Long assessmentId, BigDecimal newMaxMark) {
+        boolean invalidExistingMark = assessmentMarkRepository
+                .findByAssessmentAssessmentId(assessmentId)
+                .stream()
+                .anyMatch(mark -> mark.getMarkObtained().compareTo(newMaxMark) > 0);
+
+        if (invalidExistingMark) {
+            throw new IllegalArgumentException(
+                    "The maximum mark cannot be lower than marks already awarded."
             );
         }
     }

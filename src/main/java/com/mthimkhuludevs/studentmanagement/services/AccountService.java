@@ -43,6 +43,7 @@ public class AccountService {
         user.setPassword(passwordEncoder.encode(password));
         user.setEnabled(true);
         user.setMustChangePassword(true);
+        user.setTokenVersion(0);
         user.setCreatedAt(LocalDateTime.now());
         user.setRole(role);
         return new NewAccount(userRepository.save(user), new AccountCredentials(username, password));
@@ -59,7 +60,6 @@ public class AccountService {
         String password = randomPassword();
         user.setPassword(passwordEncoder.encode(password));
         user.setMustChangePassword(true);
-        user.setEnabled(true);
         user.invalidateTokens();
         userRepository.save(user);
         return new AccountCredentials(user.getUsername(), password);

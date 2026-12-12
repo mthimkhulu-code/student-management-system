@@ -46,6 +46,7 @@ public class StudentController {
         }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     public ResponseEntity<StudentResponse> getStudentById(
             @PathVariable Long id) {
 

@@ -3,10 +3,7 @@ package com.mthimkhuludevs.studentmanagement.security;
 import com.mthimkhuludevs.studentmanagement.models.Lecturer;
 import com.mthimkhuludevs.studentmanagement.models.Student;
 import com.mthimkhuludevs.studentmanagement.models.User;
-import com.mthimkhuludevs.studentmanagement.repository.LecturerCourseRepository;
-import com.mthimkhuludevs.studentmanagement.repository.LecturerRepository;
-import com.mthimkhuludevs.studentmanagement.repository.StudentRepository;
-import com.mthimkhuludevs.studentmanagement.repository.UserRepository;
+import com.mthimkhuludevs.studentmanagement.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,6 +21,7 @@ public class CurrentUser {
     private final StudentRepository studentRepository;
     private final LecturerRepository lecturerRepository;
     private final LecturerCourseRepository lecturerCourseRepository;
+    private final EnrollmentRepository enrollmentRepository;
 
     public User user() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -69,5 +67,15 @@ public class CurrentUser {
     private boolean hasRole(String role) {
         return SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
             .anyMatch(authority -> role.equals(authority.getAuthority()));
+    }
+
+    public void requireEnrolled(Long courseId) {
+        if (isStudent() && !enrollmentRepository
+                .existsByStudentStudentIdAndCourseCourseId(
+                        student().getStudentId(), courseId)) {
+            throw new AccessDeniedException(
+                    "You are not enrolled in this course."
+            );
+        }
     }
 }

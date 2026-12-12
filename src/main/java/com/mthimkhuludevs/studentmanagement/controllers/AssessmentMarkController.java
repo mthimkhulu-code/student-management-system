@@ -43,6 +43,7 @@ public class AssessmentMarkController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     public ResponseEntity<AssessmentMarkResponse> getMark(
             @PathVariable Long id) {
 
@@ -52,6 +53,7 @@ public class AssessmentMarkController {
     }
 
     @GetMapping("/assessment/{assessmentId}")
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER')")
     public ResponseEntity<List<AssessmentMarkResponse>> getMarksByAssessment(
             @PathVariable Long assessmentId) {
 
@@ -61,6 +63,7 @@ public class AssessmentMarkController {
     }
 
     @GetMapping("/enrollment/{enrollmentId}")
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     public ResponseEntity<List<AssessmentMarkResponse>> getMarksByEnrollment(
             @PathVariable Long enrollmentId) {
 

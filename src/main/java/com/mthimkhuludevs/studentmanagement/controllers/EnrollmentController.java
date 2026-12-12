@@ -32,6 +32,7 @@ public class EnrollmentController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     public ResponseEntity<List<EnrollmentResponse>> getAllEnrollments() {
 
         return ResponseEntity.ok(
@@ -40,6 +41,7 @@ public class EnrollmentController {
     }
 
     @GetMapping("/student/{studentId}")
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     public ResponseEntity<List<EnrollmentResponse>> getStudentEnrollments(
             @PathVariable Long studentId) {
 

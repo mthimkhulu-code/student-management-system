@@ -26,7 +26,7 @@ function logout() {
 
 function afterAuth() { shell = null; location.hash = '#/'; route(); }
 
-setExpiredHandler(() => { shell = null; $app.replaceChildren(loginScreen({ message: 'Your session ended. Sign in again.', onDone: afterAuth })); document.title = 'Sign in · Student records'; });
+setExpiredHandler(() => { shell = null; $app.replaceChildren(loginScreen({ message: 'Your session ended. Sign in again.', onDone: afterAuth })); document.title = 'ATLAS · Academic workspace'; });
 
 function parse() {
   const [section = '', id, sub] = location.hash.replace(/^#\/?/, '').split('/');
@@ -37,7 +37,7 @@ async function route() {
   if (!session.token) {
     shell = null;
     $app.replaceChildren(loginScreen({ onDone: afterAuth }));
-    document.title = 'Sign in · Student records';
+    document.title = 'Sign in · ATLAS';
     return;
   }
   if (!session.me) {
@@ -51,7 +51,7 @@ async function route() {
   if (me.mustChangePassword) {
     shell = null;
     $app.replaceChildren(forcedChangeScreen({ onDone: afterAuth, onLogout: logout }));
-    document.title = 'Choose a password · Student records';
+    document.title = 'Choose a password · ATLAS';
     return;
   }
   if (!shell || shell.user !== me.username) {
@@ -93,7 +93,7 @@ async function route() {
   shell.page.classList.remove('enter');
   void shell.page.offsetWidth;
   shell.page.classList.add('enter');
-  document.title = (result.docTitle || result.title) + ' · Student records';
+  document.title = (result.docTitle || result.title) + ' · ATLAS';
   window.scrollTo(0, 0);
   if (!document.activeElement || document.activeElement === document.body) shell.page.focus({ preventScroll: true });
 }

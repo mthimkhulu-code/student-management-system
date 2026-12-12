@@ -1,7 +1,7 @@
 /* Design tokens, reset and type. Everything else reads from these variables. */
 :root {
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
   --fs-xs: .75rem;
@@ -22,45 +22,45 @@
   --sb-w-collapsed: 4.25rem;
   --topbar-h: 3.5rem;
 
-  --bg: #f5f5f7;
-  --surface: #ffffff;
-  --surface-2: #fafafb;
-  --hover: #f0f0f3;
-  --text: #1d1d1f;
-  --text-2: #62626a;
-  --text-3: #8e8e96;
-  --line: rgba(0, 0, 0, .09);
-  --line-strong: rgba(0, 0, 0, .18);
-  --accent: #0b6b57;
-  --accent-hover: #09594a;
+  --bg: #f5f4ee;
+  --surface: #fffefa;
+  --surface-2: #eeeee6;
+  --hover: #e9eee8;
+  --text: #172d29;
+  --text-2: #63736d;
+  --text-3: #87948e;
+  --line: rgba(23, 45, 41, .1);
+  --line-strong: rgba(23, 45, 41, .2);
+  --accent: #16745f;
+  --accent-hover: #105c4c;
   --accent-ink: #ffffff;
-  --accent-tint: rgba(11, 107, 87, .09);
-  --brand-bg: #08382f;
+  --accent-tint: rgba(22, 116, 95, .1);
+  --brand-bg: #102f29;
   --danger: #c4231a;
   --danger-tint: rgba(196, 35, 26, .09);
   --warn: #9a5b00;
   --warn-tint: rgba(154, 91, 0, .11);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .04);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .06);
+  --shadow-1: 0 2px 8px rgba(22, 45, 39, .045);
+  --shadow-2: 0 20px 50px rgba(22, 45, 39, .12), 0 4px 12px rgba(22, 45, 39, .06);
   --scrim: rgba(12, 16, 16, .42);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b0b0d;
-  --surface: #161618;
-  --surface-2: #1b1b1e;
-  --hover: #212125;
-  --text: #f5f5f7;
-  --text-2: #a2a2aa;
-  --text-3: #75757d;
+  --bg: #101a18;
+  --surface: #182622;
+  --surface-2: #1d302a;
+  --hover: #263a33;
+  --text: #f3f2e9;
+  --text-2: #b0bdb5;
+  --text-3: #84958c;
   --line: rgba(255, 255, 255, .1);
   --line-strong: rgba(255, 255, 255, .2);
-  --accent: #3cc99c;
-  --accent-hover: #5ad8af;
-  --accent-ink: #04251c;
-  --accent-tint: rgba(60, 201, 156, .14);
-  --brand-bg: #0e2a24;
+  --accent: #69c7a4;
+  --accent-hover: #85d9b8;
+  --accent-ink: #102c24;
+  --accent-tint: rgba(105, 199, 164, .15);
+  --brand-bg: #102f29;
   --danger: #ff6e64;
   --danger-tint: rgba(255, 110, 100, .14);
   --warn: #f2b24d;
@@ -73,20 +73,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b0b0d;
-    --surface: #161618;
-    --surface-2: #1b1b1e;
-    --hover: #212125;
-    --text: #f5f5f7;
-    --text-2: #a2a2aa;
-    --text-3: #75757d;
+    --bg: #101a18;
+    --surface: #182622;
+    --surface-2: #1d302a;
+    --hover: #263a33;
+    --text: #f3f2e9;
+    --text-2: #b0bdb5;
+    --text-3: #84958c;
     --line: rgba(255, 255, 255, .1);
     --line-strong: rgba(255, 255, 255, .2);
-    --accent: #3cc99c;
-    --accent-hover: #5ad8af;
-    --accent-ink: #04251c;
-    --accent-tint: rgba(60, 201, 156, .14);
-    --brand-bg: #0e2a24;
+    --accent: #69c7a4;
+    --accent-hover: #85d9b8;
+    --accent-ink: #102c24;
+    --accent-tint: rgba(105, 199, 164, .15);
+    --brand-bg: #102f29;
     --danger: #ff6e64;
     --danger-tint: rgba(255, 110, 100, .14);
     --warn: #f2b24d;

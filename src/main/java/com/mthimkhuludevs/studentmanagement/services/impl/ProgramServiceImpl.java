@@ -16,6 +16,7 @@ import com.mthimkhuludevs.studentmanagement.models.Course;
 import com.mthimkhuludevs.studentmanagement.models.ProgramCourse;
 import com.mthimkhuludevs.studentmanagement.repository.CourseRepository;
 import com.mthimkhuludevs.studentmanagement.repository.ProgramCourseRepository;
+import com.mthimkhuludevs.studentmanagement.repository.StudentRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -26,6 +27,7 @@ public class ProgramServiceImpl implements ProgramService {
     private final ProgramRepository programRepository;
     private final CourseRepository courseRepository;
     private final ProgramCourseRepository programCourseRepository;
+    private final StudentRepository studentRepository;
 
     @Override
     public ProgramResponse createProgram(ProgramRequest request) {
@@ -50,6 +52,11 @@ public class ProgramServiceImpl implements ProgramService {
         Program program = programRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Program not found."));
 
+        if (programRepository.existsByProgramName(request.getProgramName())
+                && !program.getProgramName().equals(request.getProgramName())) {
+            throw new IllegalArgumentException("Program already exists.");
+        }
+
         program.setProgramName(request.getProgramName());
         program.setDuration(request.getDuration());
 
@@ -59,6 +66,7 @@ public class ProgramServiceImpl implements ProgramService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ProgramResponse getProgramById(Long id) {
 
         Program program = programRepository.findById(id)
@@ -68,6 +76,7 @@ public class ProgramServiceImpl implements ProgramService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProgramResponse> getAllPrograms() {
 
         return programRepository.findAll()
@@ -82,6 +91,18 @@ public class ProgramServiceImpl implements ProgramService {
         Program program = programRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Program not found."));
 
+        if (studentRepository.existsByProgramProgramId(id)) {
+            throw new IllegalArgumentException(
+                    "This program has students assigned to it. Reassign them before deleting the program."
+            );
+        }
+
+        if (programCourseRepository.existsByProgramProgramId(id)) {
+            throw new IllegalArgumentException(
+                    "This program has courses assigned to it. Remove them before deleting the program."
+            );
+        }
+
         programRepository.delete(program);
     }
 
@@ -95,7 +116,12 @@ public class ProgramServiceImpl implements ProgramService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Long> getCourseIds(Long programId) {
+        if (!programRepository.existsById(programId)) {
+            throw new ResourceNotFoundException("Program not found.");
+        }
+
         return programCourseRepository.findByProgramProgramId(programId).stream()
                 .map(link -> link.getCourse().getCourseId())
                 .collect(Collectors.toList());
