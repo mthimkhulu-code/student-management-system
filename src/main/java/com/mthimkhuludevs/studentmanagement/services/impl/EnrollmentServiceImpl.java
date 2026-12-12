@@ -57,8 +57,10 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         } else if (currentUser.isLecturer()) {
             Set<Long> courses = currentUser.taughtCourseIds();
             visible = courses.isEmpty() ? List.of() : enrollmentRepository.findByCourseCourseIdIn(courses);
-        } else {
+        } else if (currentUser.isAdmin()) {
             visible = enrollmentRepository.findAll();
+        } else {
+            throw new AccessDeniedException("You do not have permission to view enrolments.");
         }
         return visible.stream().map(this::mapToResponse).toList();
     }

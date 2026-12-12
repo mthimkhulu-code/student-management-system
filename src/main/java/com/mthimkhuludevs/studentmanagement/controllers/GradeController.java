@@ -36,6 +36,7 @@ public class GradeController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('ADMIN','LECTURER','STUDENT')")
     public List<GradeResponse> getAllGrades() {
         return gradeService.getAllGrades();
     }

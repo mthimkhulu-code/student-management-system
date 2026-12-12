@@ -150,8 +150,10 @@ public class GradeServiceImpl implements GradeService {
         } else if (currentUser.isLecturer()) {
             Set<Long> courses = currentUser.taughtCourseIds();
             visible = courses.isEmpty() ? List.of() : gradeRepository.findByEnrollmentCourseCourseIdIn(courses);
-        } else {
+        } else if (currentUser.isAdmin()) {
             visible = gradeRepository.findAll();
+        } else {
+            throw new AccessDeniedException("You do not have permission to view grades.");
         }
         return visible.stream().map(this::mapToResponse).toList();
     }
