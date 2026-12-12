@@ -8,6 +8,7 @@ import com.mthimkhuludevs.studentmanagement.models.Assessment;
 import com.mthimkhuludevs.studentmanagement.models.Course;
 import com.mthimkhuludevs.studentmanagement.models.Enrollment;
 import com.mthimkhuludevs.studentmanagement.repository.AssessmentRepository;
+import com.mthimkhuludevs.studentmanagement.repository.AssessmentMarkRepository;
 import com.mthimkhuludevs.studentmanagement.repository.CourseRepository;
 import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import com.mthimkhuludevs.studentmanagement.services.AssessmentService;
@@ -27,6 +28,7 @@ import java.util.List;
 public class AssessmentServiceImpl implements AssessmentService {
 
     private final AssessmentRepository assessmentRepository;
+    private final AssessmentMarkRepository assessmentMarkRepository;
     private final CourseRepository courseRepository;
     private final CurrentUser currentUser;
     private final EnrollmentRepository enrollmentRepository;
@@ -73,6 +75,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         }
 
         validateTotalWeight(existingCourseId, request.getWeight(), id);
+        validateExistingMarks(id, request.getMaxMark());
 
         applyRequest(assessment, request);
 
@@ -152,6 +155,19 @@ public class AssessmentServiceImpl implements AssessmentService {
         if (totalWeight.compareTo(new BigDecimal("100.00")) > 0) {
             throw new IllegalArgumentException(
                     "The total assessment weight for a course cannot exceed 100%."
+            );
+        }
+    }
+
+    private void validateExistingMarks(Long assessmentId, BigDecimal newMaxMark) {
+        boolean invalidExistingMark = assessmentMarkRepository
+                .findByAssessmentAssessmentId(assessmentId)
+                .stream()
+                .anyMatch(mark -> mark.getMarkObtained().compareTo(newMaxMark) > 0);
+
+        if (invalidExistingMark) {
+            throw new IllegalArgumentException(
+                    "The maximum mark cannot be lower than marks already awarded."
             );
         }
     }
