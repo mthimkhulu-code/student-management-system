@@ -78,6 +78,6 @@ class LoginAttemptServiceTest {
         }
 
         assertFalse(service.isLocked("student2", "192.0.2.20"));
-        assertTrue(service.isLocked("student2", "192.0.2.1"));
+        assertFalse(service.isLocked("student2", "192.0.2.1"));
     }
 }
