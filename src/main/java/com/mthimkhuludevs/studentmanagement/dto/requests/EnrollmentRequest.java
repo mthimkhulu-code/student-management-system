@@ -6,8 +6,11 @@ import lombok.Data;
 @Data
 public class EnrollmentRequest {
 
-    @NotNull
+    // Send studentId or studentNumber. Lecturers cannot browse students outside
+    // their own courses, so they identify a new student by student number.
     private Long studentId;
+
+    private String studentNumber;
 
     @NotNull
     private Long courseId;
