@@ -4,6 +4,7 @@ import { load } from '../api.js';
 import { panel, emptyState, barList, gradeColumns, gradeCounts, counter, progress, ring, stamp, avatar } from '../ui.js';
 import { byId, groupCount, courseCard, fullName } from './kit.js';
 import { openMarks } from './marks.js';
+import { enrolStudents } from './enrol.js';
 
 function kpis(items) {
   return h('section', { class: 'kpis', 'aria-label': 'Overview' }, items.map(([label, n, href]) => {
@@ -13,7 +14,8 @@ function kpis(items) {
   }));
 }
 
-const hello = (name, text) => h('section', { class: 'greeting' }, h('h1', {}, greeting(name)), h('p', {}, text));
+const hello = (name, text, action) => h('section', { class: 'greeting' },
+  h('div', {}, h('h1', {}, greeting(name)), h('p', {}, text)), action || null);
 
 function todo(items) {
   const open = items.filter((i) => i.n > 0);
@@ -82,7 +84,8 @@ export async function lecturerDashboard({ me }) {
 
   return {
     title: 'Dashboard', crumbs: [{ label: 'Dashboard' }], docTitle: 'Dashboard',
-    hero: hello('', 'Your courses and the marks still to enter.'),
+    hero: hello('', 'Your courses and the marks still to enter.', courses.length
+      ? h('button', { type: 'button', class: 'btn', onclick: () => enrolStudents({ me }) }, icon('plus', 16), 'Enrol students') : null),
     content: h('div', { class: 'stack' },
       kpis([['Courses taught', courses.length, '#/courses'], ['Students', people, '#/students'], ['Waiting for marks', waiting.length, '#/grades'], ['Final grades ready', completeGrades.length, '#/grades']]),
       h('div', { class: 'grid-2' },

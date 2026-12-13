@@ -51,7 +51,7 @@ export function renderShell(me, { onLogout }) {
     collapseLabel.textContent = next ? 'Expand' : 'Collapse';
     try { localStorage.setItem('sms.sidebar', next ? 'collapsed' : 'open'); } catch (e) { /* ignore */ }
   });
-  const sidebar = h('aside', { class: 'sidebar', id: 'sidebar' },
+  const sidebar = h('aside', { class: 'sidebar on-brand', id: 'sidebar' },
     h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, icon('brand', 18)), h('div', { class: 'brand-name' }, 'ATLAS')),
     nav, h('div', { class: 'sidebar-foot' }, collapseBtn));
 

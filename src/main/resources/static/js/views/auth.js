@@ -13,10 +13,11 @@ const HELP = [
 function authFrame(card, { onLeave } = {}) {
   const help = h('aside', { class: 'auth-help', 'aria-labelledby': 'help-title' }, h('h2', { id: 'help-title' }, 'Signing in'),
     h('dl', {}, HELP.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))));
+  const wordmark = () => h('span', { class: 'wordmark' }, h('span', { class: 'brand-mark' }, icon('brand', 18)), 'ATLAS');
   return h('div', { class: 'auth' },
-    h('header', { class: 'auth-bar' }, h('span', { class: 'wordmark' }, h('span', { class: 'brand-mark' }, icon('brand', 18)), 'ATLAS'),
-      onLeave ? null : h('a', { class: 'btn ghost', href: '#top' }, 'Back to home')),
-    h('main', { class: 'auth-main', id: 'page' }, card, help));
+    h('header', { class: 'auth-bar' }, wordmark(), onLeave ? null : h('a', { class: 'btn ghost', href: '#top' }, 'Back to home')),
+    h('main', { class: 'auth-main', id: 'page' }, card),
+    h('div', { class: 'auth-side on-brand' }, wordmark(), help));
 }
 
 function passwordField(id, label, { autocomplete, hint } = {}) {

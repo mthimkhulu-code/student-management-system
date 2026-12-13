@@ -16,6 +16,14 @@ function pageHead({ title, subtitle, actions }) {
     actions ? h('div', { class: 'actions' }, actions) : null);
 }
 
+// Every signed-in page is a navy heading band with the content rising into it.
+function paintPage(head, content, { flat = false } = {}) {
+  shell.page.classList.toggle('flat', flat);
+  shell.page.replaceChildren(
+    h('div', { class: 'band-head on-brand' }, h('div', { class: 'page-inner' }, head)),
+    h('div', { class: 'page-body page-inner' }, content));
+}
+
 function logout() {
   setToken(null);
   session.me = null;
@@ -90,13 +98,13 @@ async function route() {
   const token = ++navToken;
   shell.setActive(section);
   // Only show the skeleton if loading is slow enough to notice.
-  const timer = setTimeout(() => { if (token === navToken) shell.page.replaceChildren(skeletonPage()); }, 140);
+  const timer = setTimeout(() => { if (token === navToken) paintPage(h('div', { class: 'page-head', 'aria-hidden': 'true' }, h('h1', {}, '\u00a0')), skeletonPage()); }, 140);
   let result;
   try { result = await view(); } catch (e) {
     clearTimeout(timer);
     if (token !== navToken || e.status === 401) return;
     shell.setCrumbs([{ label: 'Something went wrong' }]);
-    shell.page.replaceChildren(pageHead({ title: 'That did not load' }), errorState(e.message, reload));
+    paintPage(pageHead({ title: 'That did not load' }), errorState(e.message, reload), { flat: true });
     return;
   }
   clearTimeout(timer);
@@ -104,8 +112,7 @@ async function route() {
 
   const crumbs = result.crumbs || [{ label: result.title }];
   shell.setCrumbs([{ label: 'Home', href: '#/' }, ...(section === '' && !result.crumbs ? [] : crumbs)].filter((c, i, a) => !(a.length > 1 && i === 0 && c.label === 'Home' && crumbs[0] && crumbs[0].label === 'Dashboard')));
-  const nodes = [result.hero || pageHead(result), result.content];
-  shell.page.replaceChildren(...nodes);
+  paintPage(result.hero || pageHead(result), result.content);
   document.title = (result.docTitle || result.title) + ' | ATLAS';
   window.scrollTo(0, 0);
   if (!document.activeElement || document.activeElement === document.body) shell.page.focus({ preventScroll: true });

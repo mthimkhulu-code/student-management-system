@@ -88,6 +88,37 @@ function markSheet() {
   return el;
 }
 
+/* ---------- story visuals: pieces of the interface, with made-up people ---------- */
+
+const visual = (label, photoEl, ...cards) => h('figure', { class: 'visual', role: 'img', 'aria-label': label }, photoEl, h('div', { class: 'visual-cards', 'aria-hidden': 'true' }, cards));
+
+const card = (title, meta, ...body) => h('div', { class: 'demo' }, h('div', { class: 'demo-head' }, h('strong', {}, title), meta ? h('span', {}, meta) : null), h('div', { class: 'demo-body' }, body));
+
+const line = (name, value, done) => h('div', { class: 'demo-line' + (done ? ' done' : '') }, icon(done ? 'check' : 'calendar', 16), h('span', {}, name), h('span', { class: 'end' }, value));
+
+const marksVisual = () => visual('Two courses: one still in progress because the exam is unmarked, one with a final mark of 68%, grade C.',
+  photo('marking.jpg', 'A lecturer marking printed scripts at a desk beside an open laptop', 'r-4x3', 1600, 1200),
+  card('Database Systems', '2 of 3 marked', line('Assignment', '30%', true), line('Semester test', '30%', true), line('Exam, not marked yet', '40%', false),
+    h('p', { class: 'demo-total' }, h('span', {}, 'Final mark'), h('strong', { class: 'waiting' }, 'In progress'))),
+  card('Data Structures', 'All marked', h('p', { class: 'demo-total' }, h('span', {}, h('small', {}, 'Final mark'), h('strong', {}, '68%')), stamp('C', true))));
+
+const enrolVisual = () => visual('Enrolling by student number: two students are added and one number is not recognised.', null,
+  card('Enrol students', 'CSC101',
+    h('div', { class: 'demo-input' }, '41000105', h('br'), '41000106', h('br'), '41000199'),
+    h('div', { class: 'demo-result ok' }, icon('check', 16), h('span', {}, 'Ayanda Zulu (41000105) enrolled')),
+    h('div', { class: 'demo-result ok' }, icon('check', 16), h('span', {}, 'Lerato Molefe (41000106) enrolled')),
+    h('div', { class: 'demo-result bad' }, icon('alert', 16), h('span', {}, '41000199: No student has that student number.'))));
+
+const HIDDEN = ['Phone', 'Date of birth', 'Gender', 'Home address'];
+const privacyVisual = () => visual('A student record as a lecturer sees it: name, number, programme and email, with phone, date of birth, gender and home address hidden.',
+  photo('student-phone.jpg', 'A student checking results on a phone on a shaded campus bench', 'r-4x5', 1200, 1500),
+  card('Thabo Mahlangu', 'As a lecturer sees it',
+    h('dl', { class: 'demo-record' },
+      [['Student number', '41000101'], ['Programme', 'BSc Information Technology'], ['Email', 't.mahlangu@example.ac.za']].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]),
+      HIDDEN.map((k) => [h('dt', {}, k), h('dd', {}, h('span', { class: 'redacted' }, 'Hidden'))]))));
+
+const STEPS = ['Add departments and programmes', 'Add the courses', 'Add lecturers and students', 'Assign lecturers to their courses', 'Enrol students into courses', 'Set assessments and enter marks'];
+
 /* ---------- role tabs ---------- */
 
 const miniTable = (head, rows) => h('div', { class: 'table-scroll' }, h('table', { class: 'dt' },
@@ -96,21 +127,21 @@ const miniTable = (head, rows) => h('div', { class: 'table-scroll' }, h('table',
 
 const ROLES = [
   {
-    id: 'student', tab: 'Students', title: 'Your courses and your results',
+    id: 'student', nav: ['Dashboard', 'My courses', 'My grades'], active: 2, tab: 'Students', title: 'Your courses and your results',
     text: 'Sign in with your student number. You see your own record and nobody else’s.',
     points: ['Every assessment, its weight and due date', 'Your mark for each one as it is entered', 'A final mark and letter grade once all are in', 'Credits passed and your average'],
     preview: () => [h('h4', {}, 'My grades'), miniTable([['Course'], ['Final', 'num'], ['Grade']], [
       ['Introduction to Programming', '78.9%', stamp('A')], ['Database Systems', '68%', stamp('C')], ['Data Structures', h('span', { class: 'muted' }, 'In progress'), h('span', { class: 'muted' }, 'Not graded')]])],
   },
   {
-    id: 'lecturer', tab: 'Lecturers', title: 'The courses you teach, and what still needs marking',
+    id: 'lecturer', nav: ['Dashboard', 'My courses', 'My students', 'Marks'], active: 0, tab: 'Lecturers', title: 'The courses you teach, and what still needs marking',
     text: 'Sign in with your email address. Your dashboard starts with the students who are waiting for a mark.',
-    points: ['Set assessments for your courses, up to 100% in total', 'Enter and correct marks per student', 'See how far marking has got in each course', 'Grade spread from A to F'],
+    points: ['Enrol students into your courses by student number', 'Set assessments, up to 100% in total', 'Enter and correct marks per student', 'See how far marking has got in each course'],
     preview: () => [h('h4', {}, 'Waiting for marks'), miniTable([['Student'], ['Course'], ['Entered', 'num']], [
       ['Thabo Mahlangu', h('span', { class: 'code' }, 'CSC101'), '1 of 3'], ['Kagiso Tau', h('span', { class: 'code' }, 'CSC101'), '0 of 3'], ['Sipho Ndlovu', h('span', { class: 'code' }, 'CSC211'), '0 of 2']])],
   },
   {
-    id: 'admin', tab: 'Administrators', title: 'People and academic structure',
+    id: 'admin', nav: ['Dashboard', 'Students', 'Lecturers', 'Courses', 'Enrolments'], active: 0, tab: 'Administrators', title: 'People and academic structure',
     text: 'You create the records everyone else works from, and the accounts they sign in with.',
     points: ['Departments, programmes and courses', 'Student and lecturer accounts, and password resets', 'Enrolments and teaching assignments', 'A short list of what needs attention'],
     preview: () => [h('h4', {}, 'Needs attention'), miniTable([['Item'], ['Count', 'num']], [
@@ -122,7 +153,12 @@ function roleTabs() {
   const tabs = ROLES.map((r, i) => h('button', { type: 'button', role: 'tab', id: 'tab-' + r.id, 'aria-controls': 'panel-' + r.id, 'aria-selected': String(i === 0), tabindex: i ? '-1' : '0' }, r.tab));
   const panels = ROLES.map((r, i) => h('div', { class: 'role-panel', role: 'tabpanel', id: 'panel-' + r.id, 'aria-labelledby': 'tab-' + r.id, hidden: i > 0 },
     h('div', {}, h('h3', {}, r.title), h('p', {}, r.text), h('ul', {}, r.points.map((p) => h('li', {}, p)))),
-    h('figure', { class: 'preview' }, r.preview(), h('figcaption', {}, 'Made-up names and marks, to show the layout.'))));
+    h('figure', { class: 'preview' },
+      h('div', { class: 'window' },
+        h('div', { class: 'window-side', 'aria-hidden': 'true' }, h('span', { class: 'window-brand' }, h('span', { class: 'brand-mark' }, icon('brand', 14)), 'ATLAS'),
+          r.nav.map((n, x) => h('span', { class: x === r.active ? 'on' : null }, n))),
+        h('div', { class: 'window-main' }, r.preview())),
+      h('figcaption', {}, 'Made-up names and marks, to show the layout.'))));
   const select = (i) => {
     tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
     panels.forEach((p, n) => { p.hidden = n !== i; });
@@ -144,10 +180,10 @@ function roleTabs() {
 /* ---------- page ---------- */
 
 const FACTS = [
-  ['No public sign-up', 'An administrator creates every account.'],
-  ['No default password', 'Temporary passwords are shown once, then replaced at first sign-in.'],
-  ['Guessing is slowed down', 'Five wrong passwords pause sign-in for 15 minutes.'],
-  ['Teaching is scoped', 'Lecturers reach students and marks only in their own courses.'],
+  ['users', 'No public sign-up', 'An administrator creates every account.'],
+  ['key', 'No default password', 'Temporary passwords are shown once, then replaced at first sign-in.'],
+  ['alert', 'Guessing is slowed down', 'Five wrong passwords pause sign-in for 15 minutes.'],
+  ['eye', 'Teaching is scoped', 'Lecturers reach students and marks only in their own courses.'],
 ];
 
 const QUESTIONS = [
@@ -166,35 +202,43 @@ export function landingScreen() {
   return h('div', { class: 'site' + (slots ? ' show-slots' : ''), id: 'top' },
     header(),
     h('main', { id: 'page', tabindex: '-1' },
-      h('section', { class: 'wrap hero-grid', 'aria-labelledby': 'hero-title' },
+      h('section', { class: 'hero-band on-brand', 'aria-labelledby': 'hero-title' }, h('div', { class: 'wrap hero-grid' },
         h('div', { class: 'hero-copy' },
           h('h1', { id: 'hero-title' }, 'See how every final mark adds up.'),
-          h('p', {}, 'ATLAS keeps courses, assessments and results for one institution. Lecturers enter the marks, the system does the weighting, and each student sees their own result.'),
+          h('p', {}, 'ATLAS keeps courses, assessments and results for one institution. Lecturers enrol their classes and enter the marks, the system does the weighting, and each student sees their own result.'),
           h('div', { class: 'hero-actions' }, h('a', { class: 'btn large', href: '#/signin' }, 'Sign in'), h('a', { class: 'btn secondary large', href: '#roles' }, 'See what each role gets'))),
-        markSheet()),
+        h('div', { class: 'sheet-stack' }, markSheet()))),
 
-      h('section', { class: 'wrap facts-strip', 'aria-label': 'How access works' }, h('ul', {}, FACTS.map(([t, d]) => h('li', {}, h('strong', {}, t), h('span', {}, d))))),
+      h('section', { class: 'wrap facts-strip', 'aria-label': 'How access works' }, h('ul', {}, FACTS.map(([ic, t, d]) => h('li', {}, h('span', { class: 'fact-icon' }, icon(ic, 20)), h('strong', {}, t), h('span', {}, d))))),
 
       h('section', { class: 'wrap band', id: 'marks', 'aria-labelledby': 'marks-title' },
         photo('hero.jpg', 'Students working together at a library table with a laptop and handwritten notes', 'r-21x9', 2100, 900),
         h('div', { class: 'stories' },
-        h('div', { class: 'story' },
-          photo('marking.jpg', 'A lecturer marking printed scripts at a desk beside an open laptop', 'r-4x3', 1600, 1200),
-          h('div', {},
-            h('h2', { id: 'marks-title' }, 'A final mark appears only when it is complete'),
-            h('p', {}, 'While an exam is still unmarked, the course reads “In progress”. No student has to wonder whether a half-finished number is their real result.'),
-            h('p', {}, 'Change a mark or a weight and the affected grades are worked out again. Weights for a course can never add up to more than 100%.'))),
-        h('div', { class: 'story flip', id: 'privacy' },
-          photo('student-phone.jpg', 'A student checking results on a phone on a shaded campus bench', 'r-4x5', 1200, 1500),
-          h('div', {},
-            h('h2', {}, 'Each person sees their part of the record'),
-            h('p', {}, 'Students see their own courses and marks. Lecturers see the students in the courses they teach, without phone numbers, dates of birth, gender or home addresses.'),
-            h('p', {}, 'Changing or resetting a password signs that account out everywhere it was open.'))),
-        h('div', { class: 'story' },
-          photo('script-detail.jpg', 'Close view of a hand marking a printed test with a red pen', 'r-3x2', 1500, 1000),
-          h('div', {},
-            h('h2', {}, 'Set up in the order an institution works'),
-            h('ol', { class: 'steps' }, ['Add departments and programmes', 'Add the courses', 'Add lecturers and students', 'Assign courses and enrol students', 'Set assessments and enter marks'].map((s) => h('li', {}, h('span', {}, s)))))))),
+          h('div', { class: 'story' },
+            marksVisual(),
+            h('div', {},
+              h('h2', { id: 'marks-title' }, 'A final mark appears only when it is complete'),
+              h('p', {}, 'While an exam is still unmarked, the course reads “In progress”. No student has to wonder whether a half-finished number is their real result.'),
+              h('p', {}, 'Change a mark or a weight and the affected grades are worked out again. Weights for a course can never add up to more than 100%.'))),
+          h('div', { class: 'story flip' },
+            enrolVisual(),
+            h('div', {},
+              h('h2', {}, 'Lecturers enrol their own classes'),
+              h('p', {}, 'Type or paste student numbers into a course you teach, or tick students from your other classes. Each number gets its own answer, so one typo does not hold up the rest.'),
+              h('p', {}, 'Removing a student from a course is left to an administrator.'))),
+          h('div', { class: 'story', id: 'privacy' },
+            privacyVisual(),
+            h('div', {},
+              h('h2', {}, 'Each person sees their part of the record'),
+              h('p', {}, 'Students see their own courses and marks. Lecturers see the students in the courses they teach, without phone numbers, dates of birth, gender or home addresses.'),
+              h('p', {}, 'Changing or resetting a password signs that account out everywhere it was open.'))),
+          h('div', { class: 'story flip' },
+            h('div', { class: 'visual' },
+              photo('script-detail.jpg', 'Close view of a hand marking a printed test with a red pen', 'r-3x2', 1500, 1000),
+              h('div', { class: 'visual-cards' }, h('div', { class: 'demo' }, h('ol', { class: 'steps' }, STEPS.map((t) => h('li', {}, h('span', {}, t))))))),
+            h('div', {},
+              h('h2', {}, 'Set up in the order an institution works'),
+              h('p', {}, 'An administrator builds the structure and the accounts. Lecturers then take over their courses: class list, assessments and marks.'))))),
 
       h('section', { class: 'roles band', id: 'roles', 'aria-labelledby': 'roles-title' }, h('div', { class: 'wrap' },
         h('h2', { id: 'roles-title' }, 'What you see when you sign in'), tablist, panels)),
@@ -203,14 +247,14 @@ export function landingScreen() {
         h('div', {}, h('h2', { id: 'questions-title' }, 'Before you sign in'), h('p', { class: 'lede' }, 'Including what ATLAS does not do.')),
         h('div', { class: 'faq-list' }, QUESTIONS.map(([q, a]) => h('details', {}, h('summary', {}, q), h('p', {}, a))))),
 
-      h('section', { class: 'wrap band closing', 'aria-labelledby': 'closing-title' },
+      h('section', { class: 'closing-band on-brand', 'aria-labelledby': 'closing-title' }, h('div', { class: 'wrap band closing' },
         h('div', {},
           h('h2', { id: 'closing-title' }, 'Got your sign-in details?'),
           h('p', {}, 'Use the username and temporary password your administrator gave you. You will choose your own password straight away.'),
           h('a', { class: 'btn large', href: '#/signin' }, 'Sign in')),
-        photo('builder.jpg', 'A developer at a kitchen table testing the system on a laptop, with sketches of screens nearby', 'r-4x3', 1600, 1200))),
+        photo('builder.jpg', 'A developer at a kitchen table testing the system on a laptop, with sketches of screens nearby', 'r-4x3', 1600, 1200)))),
 
-    h('footer', { class: 'site-footer' }, h('div', { class: 'wrap' },
+    h('footer', { class: 'site-footer on-brand' }, h('div', { class: 'wrap' },
       h('div', {}, wordmark(), h('p', {}, 'Student records for courses, assessments and results.')),
       h('div', {}, h('h2', {}, 'This page'), h('ul', {}, NAV_LINKS.map(([href, label]) => h('li', {}, h('a', { href }, label))))),
       h('div', {}, h('h2', {}, 'Account'), h('ul', {}, h('li', {}, h('a', { href: '#/signin' }, 'Sign in')))),

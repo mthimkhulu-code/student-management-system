@@ -1,123 +1,159 @@
 /* Design tokens, fonts, reset and type. Everything else reads from these variables. */
 
 /* Self-hosted (SIL Open Font License, see css/fonts) so the content security policy stays 'self'. */
-@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("fonts/schibsted-grotesk-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Atkinson Hyperlegible Mono"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("fonts/atkinson-hyperlegible-mono-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-@font-face { font-family: "Atkinson Hyperlegible Mono"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("fonts/source-serif-4-latin-ext-opsz-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("fonts/source-serif-4-latin-opsz-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("fonts/source-sans-3-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("fonts/source-sans-3-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Source Code Pro"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("fonts/source-code-pro-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Source Code Pro"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("fonts/source-code-pro-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 
 :root {
-  --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Schibsted Grotesk", system-ui, sans-serif;
-  --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "Source Code Pro", ui-monospace, Menlo, Consolas, monospace;
 
-  --fs-xs: .78rem;
-  --fs-sm: .875rem;
-  --fs-base: .9375rem;
-  --fs-md: 1.0625rem;
-  --fs-lg: 1.25rem;
-  --fs-xl: clamp(1.6rem, 1.35rem + .9vw, 2.125rem);
-  --fs-2xl: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+  --fs-xs: .8125rem;
+  --fs-sm: .9375rem;
+  --fs-base: 1.03125rem;
+  --fs-md: 1.1875rem;
+  --fs-lg: 1.4375rem;
+  --fs-xl: clamp(1.75rem, 1.5rem + .9vw, 2.25rem);
+  --fs-2xl: clamp(2.125rem, 1.75rem + 1.3vw, 2.75rem);
 
   /* public pages */
-  --fs-body-l: clamp(1rem, .96rem + .2vw, 1.125rem);
-  --fs-lead: clamp(1.125rem, 1.04rem + .4vw, 1.3125rem);
-  --fs-h3: clamp(1.25rem, 1.15rem + .45vw, 1.5rem);
-  --fs-h2: clamp(1.875rem, 1.4rem + 2vw, 3rem);
-  --fs-display: clamp(2.5rem, 1.5rem + 3.4vw, 4rem);
+  --fs-body-l: clamp(1.0625rem, 1.02rem + .2vw, 1.1875rem);
+  --fs-lead: clamp(1.1875rem, 1.1rem + .4vw, 1.375rem);
+  --fs-h3: clamp(1.3125rem, 1.2rem + .45vw, 1.625rem);
+  --fs-h2: clamp(2rem, 1.55rem + 1.9vw, 3rem);
+  --fs-display: clamp(2.625rem, 1.6rem + 3.5vw, 4.25rem);
 
   --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem;
-  --section: clamp(4rem, 2rem + 8vw, 8rem);
+  --section: clamp(4rem, 2rem + 8vw, 7.5rem);
   --gutter: clamp(1rem, 4vw, 3rem);
-  --r-sm: 3px; --r-md: 6px; --r-lg: 10px;
+  --r-sm: 4px; --r-md: 8px; --r-lg: 14px;
 
   --ease: cubic-bezier(.2, .8, .2, 1);
   --dur-fast: 120ms;
   --dur: 200ms;
-  --sb-w: 15rem;
+  --sb-w: 15.5rem;
   --sb-w-collapsed: 4.25rem;
-  --topbar-h: 3.75rem;
+  --topbar-h: 4rem;
 
-  --bg: #f1f4f5;
+  --bg: #f2f4f8;
   --surface: #ffffff;
-  --surface-2: #e7ecee;
-  --hover: #e9eef2;
-  --text: #132430;
-  --text-2: #465762;
-  --text-3: #5b6b75;
-  --line: #d3dce0;
-  --line-strong: #74858f;
-  --rule: #132430;
-  --accent: #1b4fa8;
-  --accent-hover: #143d84;
+  --surface-2: #e9edf4;
+  --hover: #eef2f9;
+  --text: #14213a;
+  --text-2: #465470;
+  --text-3: #5a667f;
+  --line: #dde3ec;
+  --line-strong: #7a879e;
+  --rule: #14213a;
+  --accent: #1d4f9e;
+  --accent-hover: #163d7d;
   --accent-ink: #ffffff;
-  --accent-tint: #e3ebf8;
-  --mark: #ffe266;
-  --mark-ink: #132430;
+  --accent-tint: #e5edf9;
+  --brand: #0f2445;
+  --brand-deep: #0a1a34;
+  --brand-ink: #ffffff;
+  --brand-ink-2: #bfcce4;
+  --brand-line: rgba(255, 255, 255, .13);
+  --brand-raise: rgba(255, 255, 255, .08);
+  --gold: #e0ae45;
+  --gold-hover: #ecc066;
+  --gold-ink: #10203c;
+  --mark: #f8e3a1;
+  --mark-ink: #14213a;
   --danger: #a81f16;
   --danger-tint: #fbe7e5;
   --warn: #7d4e00;
   --warn-tint: #fbefd6;
-  --shadow-2: 0 18px 44px rgba(19, 36, 48, .18);
-  --scrim: rgba(10, 18, 24, .5);
+  --shadow-1: 0 1px 2px rgba(15, 36, 69, .07), 0 6px 18px -10px rgba(15, 36, 69, .2);
+  --shadow-2: 0 2px 6px rgba(15, 36, 69, .07), 0 22px 44px -22px rgba(15, 36, 69, .36);
+  --shadow-3: 0 34px 64px -28px rgba(3, 10, 24, .6);
+  --scrim: rgba(8, 16, 32, .55);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0f171e;
-  --surface: #17222b;
-  --surface-2: #1f2d37;
-  --hover: #233440;
-  --text: #e9eff2;
-  --text-2: #b4c3cc;
-  --text-3: #95a7b2;
-  --line: #2b3c48;
-  --line-strong: #66798a;
-  --rule: #a9bac5;
-  --accent: #94bcfb;
-  --accent-hover: #b4d0fd;
-  --accent-ink: #0c1b30;
-  --accent-tint: #1d3048;
-  --mark: #f0d04a;
-  --mark-ink: #132430;
-  --danger: #ff978b;
-  --danger-tint: #3a2226;
+  --bg: #0a101d;
+  --surface: #131c2f;
+  --surface-2: #1b263d;
+  --hover: #1e2b46;
+  --text: #e9edf6;
+  --text-2: #b5c1d8;
+  --text-3: #94a2be;
+  --line: #25334f;
+  --line-strong: #66779b;
+  --rule: #a9b8d4;
+  --accent: #95baf7;
+  --accent-hover: #b5cefa;
+  --accent-ink: #0a1830;
+  --accent-tint: #1c2e50;
+  --brand: #112147;
+  --brand-deep: #0c1733;
+  --brand-ink: #ffffff;
+  --brand-ink-2: #bfcce4;
+  --brand-line: rgba(255, 255, 255, .12);
+  --brand-raise: rgba(255, 255, 255, .07);
+  --gold: #e3b552;
+  --gold-hover: #eec672;
+  --gold-ink: #10203c;
+  --mark: #e7c566;
+  --mark-ink: #14213a;
+  --danger: #ff988d;
+  --danger-tint: #3b2229;
   --warn: #f0b75c;
-  --warn-tint: #352b1a;
-  --shadow-2: 0 18px 44px rgba(0, 0, 0, .55);
-  --scrim: rgba(0, 0, 0, .66);
+  --warn-tint: #362b19;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 20px -10px rgba(0, 0, 0, .6);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, .4), 0 24px 48px -22px rgba(0, 0, 0, .75);
+  --shadow-3: 0 34px 64px -28px rgba(0, 0, 0, .8);
+  --scrim: rgba(0, 0, 0, .68);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f171e;
-    --surface: #17222b;
-    --surface-2: #1f2d37;
-    --hover: #233440;
-    --text: #e9eff2;
-    --text-2: #b4c3cc;
-    --text-3: #95a7b2;
-    --line: #2b3c48;
-    --line-strong: #66798a;
-    --rule: #a9bac5;
-    --accent: #94bcfb;
-    --accent-hover: #b4d0fd;
-    --accent-ink: #0c1b30;
-    --accent-tint: #1d3048;
-    --mark: #f0d04a;
-    --mark-ink: #132430;
-    --danger: #ff978b;
-    --danger-tint: #3a2226;
+    --bg: #0a101d;
+    --surface: #131c2f;
+    --surface-2: #1b263d;
+    --hover: #1e2b46;
+    --text: #e9edf6;
+    --text-2: #b5c1d8;
+    --text-3: #94a2be;
+    --line: #25334f;
+    --line-strong: #66779b;
+    --rule: #a9b8d4;
+    --accent: #95baf7;
+    --accent-hover: #b5cefa;
+    --accent-ink: #0a1830;
+    --accent-tint: #1c2e50;
+    --brand: #112147;
+    --brand-deep: #0c1733;
+    --brand-ink: #ffffff;
+    --brand-ink-2: #bfcce4;
+    --brand-line: rgba(255, 255, 255, .12);
+    --brand-raise: rgba(255, 255, 255, .07);
+    --gold: #e3b552;
+    --gold-hover: #eec672;
+    --gold-ink: #10203c;
+    --mark: #e7c566;
+    --mark-ink: #14213a;
+    --danger: #ff988d;
+    --danger-tint: #3b2229;
     --warn: #f0b75c;
-    --warn-tint: #352b1a;
-    --shadow-2: 0 18px 44px rgba(0, 0, 0, .55);
-    --scrim: rgba(0, 0, 0, .66);
+    --warn-tint: #362b19;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 20px -10px rgba(0, 0, 0, .6);
+    --shadow-2: 0 2px 6px rgba(0, 0, 0, .4), 0 24px 48px -22px rgba(0, 0, 0, .75);
+    --shadow-3: 0 34px 64px -28px rgba(0, 0, 0, .8);
+    --scrim: rgba(0, 0, 0, .68);
     color-scheme: dark;
   }
 }
+
+/* Anything sitting on navy gets a gold focus ring. */
+.on-brand :focus-visible { outline-color: var(--gold); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -126,9 +162,10 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 400 var(--fs-base)/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; margin: 0; letter-spacing: -.018em; line-height: 1.15; text-wrap: balance; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; margin: 0; letter-spacing: -.008em; line-height: 1.18; text-wrap: balance; }
 h1 { font-size: var(--fs-xl); }
 h2 { font-size: var(--fs-md); }
 h3 { font-size: var(--fs-base); }

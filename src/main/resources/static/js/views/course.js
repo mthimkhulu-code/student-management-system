@@ -2,7 +2,8 @@
 import { h, icon, toast, plural, mark, fmtDate, reload } from '../dom.js';
 import { api, load } from '../api.js';
 import { panel, emptyState, dataTable, stamp, statusPill, progress, gradeColumns, gradeCounts, openForm, confirmDialog } from '../ui.js';
-import { byId, groupCount, courseCard, details, fullName, personCell, selectField, toolbarEnd } from './kit.js';
+import { byId, groupCount, courseCard, details, fullName, personCell } from './kit.js';
+import { enrolStudents } from './enrol.js';
 import { openMarks } from './marks.js';
 import { assessmentList } from './assessments.js';
 import { courseForm } from './admin.js';
@@ -55,6 +56,10 @@ export async function courseDetail({ me, id, sub }) {
     }
   }
 
+  // Lecturers can enrol into the courses they teach; the server enforces the same rule.
+  const teaches = me.role === 'LECTURER' && (await load.myCourses()).some((c) => c.courseId === course.courseId);
+  const enrol = admin || teaches ? () => enrolStudents({ me, course }) : null;
+
   const base = '#/courses/' + course.courseId;
   const tabs = student
     ? [['', 'Overview'], ['assessments', 'Assessments'], ['marks', 'My results']]
@@ -65,36 +70,39 @@ export async function courseDetail({ me, id, sub }) {
     h('div', { class: 'page-head' },
       h('div', {}, h('span', { class: 'code' }, course.courseCode), h('h1', {}, course.courseName),
         h('div', { class: 'meta' }, h('span', {}, course.credits + ' credits'), h('span', {}, 'Semester ' + course.semester), h('span', {}, course.department || 'No department'))),
-      admin ? h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn secondary', onclick: () => courseForm({ course }) }, icon('edit', 16), 'Edit course')) : null),
+      enrol ? h('div', { class: 'actions' },
+        admin ? h('button', { type: 'button', class: 'btn secondary', onclick: () => courseForm({ course }) }, icon('edit', 16), 'Edit course') : null,
+        h('button', { type: 'button', class: 'btn', onclick: enrol }, icon('plus', 16), 'Enrol students')) : null),
     h('nav', { class: 'tabs', 'aria-label': 'Course sections' }, tabs.map(([key, label, count]) =>
       h('a', { href: base + (key ? '/' + key : ''), 'aria-current': key === current ? 'page' : null }, label, count !== undefined ? h('span', { class: 'badge' }, count) : null))));
 
   const crumbs = [{ label: 'Courses', href: '#/courses' }, { label: course.courseCode }];
   let content;
-  if (current === 'students') content = studentsTab({ me, course, rows });
+  if (current === 'students') content = studentsTab({ me, course, rows, enrol });
   else if (current === 'assessments') content = assessmentList({
     course, assessments, student, studentMarks, canEdit: !student, canDelete: admin,
   });
   else if (current === 'marks') content = student
     ? myMarks(rows[0], assessments, studentMarks, course.courseId)
     : marksTab({ rows });
-  else content = overview({ me, course, rows, graded, teachers, grades: graded.map((r) => r.grade), assessments, studentMarks });
+  else content = overview({ me, course, rows, graded, teachers, teaches, enrol, grades: graded.map((r) => r.grade), assessments, studentMarks });
   return { title: course.courseName, hero, content, crumbs, docTitle: course.courseCode };
 }
 
-function overview({ me, course, rows, graded, teachers, grades, assessments, studentMarks }) {
+function overview({ me, course, rows, graded, teachers, teaches, enrol, grades, assessments, studentMarks }) {
   const student = me.role === 'STUDENT';
   const about = panel('About this course', h('div', { class: 'stack', style: 'gap:var(--s4)' },
     course.description ? h('p', { style: 'white-space:pre-line' }, course.description) : h('p', { class: 'muted' }, 'No description has been added for this course.'),
     details([
       ['Course code', course.courseCode], ['Credits', course.credits], ['Semester', course.semester], ['Department', course.department],
-      ['Taught by', me.role === 'ADMIN' ? (teachers ? (teachers.length ? teachers.map(fullName).join(', ') : 'No lecturer assigned') : null) : me.role === 'LECTURER' ? 'You' : null],
+      ['Taught by', me.role === 'ADMIN' ? (teachers ? (teachers.length ? teachers.map(fullName).join(', ') : 'No lecturer assigned') : null) : teaches ? 'You' : null],
     ])));
   if (student) return h('div', { class: 'grid-2' }, about, myMarks(rows[0], assessments, studentMarks, course.courseId));
 
   const progressPanel = panel('Marking progress', h('div', { class: 'stack' },
     rows.length ? h('div', {}, h('div', { class: 'muted', style: 'font-size:var(--fs-sm);margin-bottom:.4rem' }, graded.length + ' of ' + plural(rows.length, 'student') + ' with final grades'), progress(graded.length / rows.length))
-      : emptyState({ iconName: 'users', title: 'No students yet', text: me.role === 'ADMIN' ? 'Enrol students from the Students tab.' : 'An administrator enrols students in courses.' }),
+      : emptyState({ iconName: 'users', title: 'No students yet', text: enrol ? 'Enrol students to start recording their marks.' : 'You can enrol students only in courses you teach.',
+        action: enrol ? { label: 'Enrol students', icon: 'plus', onClick: enrol } : null }),
     grades.length ? gradeColumns(gradeCounts(grades)) : null));
   return h('div', { class: 'grid-2' }, about, progressPanel);
 }
@@ -112,20 +120,8 @@ function myMarks(row, assessments, studentMarks, courseId) {
     { subtitle: complete ? 'Your final course result' : 'Assessment progress' });
 }
 
-function enrolDialog({ course, taken }) {
-  load.students().then((students) => {
-    const free = students.filter((s) => !taken.has(s.studentId));
-    if (!free.length) { toast('Every student is already enrolled in this course.', 'info'); return; }
-    openForm({
-      title: 'Enrol a student', description: 'Add a student to ' + course.courseCode + ' · ' + course.courseName + '.', submitLabel: 'Enrol student',
-      fields: [selectField('studentId', 'Student', free, 'studentId', (s) => fullName(s) + ' (' + s.studentNumber + ')')],
-      async onSubmit(v) { await api('/enrollments', { method: 'POST', body: { studentId: v.studentId, courseId: course.courseId } }); toast('Student enrolled.', 'success'); reload(); },
-    });
-  }).catch((e) => toast(e.message, 'error'));
-}
-function studentsTab({ me, course, rows }) {
+function studentsTab({ me, course, rows, enrol }) {
   const admin = me.role === 'ADMIN';
-  const taken = new Set(rows.map((r) => r.studentId));
   const table = dataTable({
     id: 'course-students-' + course.courseId, rows, pageSize: 12, caption: 'Students enrolled in ' + course.courseCode,
     searchText: (r) => r.student + ' ' + r.studentNumber, searchPlaceholder: 'Search students', defaultSort: 'student',
@@ -144,9 +140,10 @@ function studentsTab({ me, course, rows }) {
         confirmLabel: 'Remove student', danger: true,
         onConfirm: async () => { await api('/enrollments/' + r.enrollmentId, { method: 'DELETE' }); toast('Student removed.', 'success'); reload(); } }) }] : []),
     ],
-    empty: { iconName: 'users', title: 'No students enrolled', text: admin ? 'Enrol the first student to get started.' : 'An administrator enrols students in courses.', action: admin ? { label: 'Enrol a student', icon: 'plus', onClick: () => enrolDialog({ course, taken }) } : null },
+    empty: { iconName: 'users', title: 'No students enrolled', text: enrol ? 'Enrol the first student to get started.' : 'You can enrol students only in courses you teach.',
+      action: enrol ? { label: 'Enrol students', icon: 'plus', onClick: enrol } : null },
   });
-  return h('div', {}, admin ? toolbarEnd(h('button', { type: 'button', class: 'btn', onclick: () => enrolDialog({ course, taken }) }, icon('plus', 16), 'Enrol student')) : null, table);
+  return table;
 }
 
 function marksTab({ rows }) {

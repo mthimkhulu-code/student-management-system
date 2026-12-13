@@ -1,6 +1,6 @@
 // Small helpers shared by the view modules.
 import { h } from '../dom.js';
-import { avatar } from '../ui.js';
+import { avatar, panel } from '../ui.js';
 
 export const fullName = (p) => p.firstName + ' ' + p.lastName;
 export const byId = (list, key) => new Map(list.map((x) => [x[key], x]));
@@ -36,5 +36,4 @@ export function courseCard(course, { bar, left, right } = {}) {
 
 export const toolbarEnd = (...kids) => h('div', { class: 'toolbar-end' }, kids);
 
-export const titled = (title, body, subtitle) => h('section', { class: 'stack', style: 'gap:var(--s3)' },
-  h('div', {}, h('h2', { style: 'font-size:var(--fs-lg)' }, title), subtitle ? h('p', { class: 'muted', style: 'font-size:var(--fs-sm)' }, subtitle) : null), body);
+export const titled = (title, body, subtitle) => panel(title, body, { subtitle, flush: true });

@@ -303,8 +303,7 @@ export function errorState(message, retry) {
 export function skeletonPage() {
   const block = (w, ht) => h('div', { class: 'skeleton', style: 'width:' + w + ';height:' + ht });
   return h('div', { class: 'stack', 'aria-busy': 'true', 'aria-label': 'Loading' },
-    h('div', {}, block('14rem', '2rem'), h('div', { style: 'height:.6rem' }), block('22rem', '1rem')),
-    block('100%', '5.5rem'),
+    block('100%', '6rem'),
     h('div', { class: 'grid-2' }, block('100%', '16rem'), block('100%', '16rem')));
 }
 
@@ -420,7 +419,7 @@ export function dataTable(o) {
   const count = h('span', { class: 'count', 'aria-live': 'polite' });
   const toolbar = (search || selects.length) ? h('div', { class: 'dt-toolbar' }, search, selects, count) : null;
   const holder = h('div');
-  const root = h('div', {}, toolbar, holder);
+  const root = h('div', { class: 'dt-wrap' }, toolbar, holder);
 
   if (search) {
     const input = search.querySelector('input');

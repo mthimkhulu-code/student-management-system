@@ -4,6 +4,7 @@ import { api, load } from '../api.js';
 import { panel, emptyState, dataTable, simpleTable, stamp, statusPill, avatar, openForm, confirmDialog, showCredentials, manageCourses } from '../ui.js';
 import { byId, groupCount, details, fullName, personCell, selectField, courseCard, titled } from './kit.js';
 import { openMarks } from './marks.js';
+import { enrolStudents } from './enrol.js';
 
 const STATUSES = ['ACTIVE', 'SUSPENDED', 'GRADUATED', 'WITHDRAWN'].map((s) => ({ value: s, label: s.charAt(0) + s.slice(1).toLowerCase() }));
 const addButton = (label, onClick) => h('button', { type: 'button', class: 'btn', onclick: onClick }, icon('plus', 16), label);
@@ -65,7 +66,7 @@ const studentActions = (s, programmes) => [
 ];
 
 export async function studentsList({ me }) {
-  if (me.role === 'LECTURER') return lecturerStudents();
+  if (me.role === 'LECTURER') return lecturerStudents(me);
   const [students, programmes, enrolments] = await Promise.all([load.students(), load.programmes(), load.enrolments()]);
   const counts = groupCount(enrolments, 'studentId');
   return {
@@ -94,12 +95,13 @@ export async function studentsList({ me }) {
   };
 }
 
-async function lecturerStudents() {
+async function lecturerStudents(me) {
   const [students, enrolments] = await Promise.all([load.students(), load.enrolments()]);
   const codes = new Map();
   for (const e of enrolments) codes.set(e.studentId, [...(codes.get(e.studentId) || []), e.courseCode]);
   return {
     title: 'My students', subtitle: 'Students enrolled in the courses you teach.', crumbs: [{ label: 'My students' }],
+    actions: h('button', { type: 'button', class: 'btn', onclick: () => enrolStudents({ me }) }, icon('plus', 16), 'Enrol students'),
     content: dataTable({
       id: 'lecturer-students', rows: students, pageSize: 10, caption: 'My students', defaultSort: 'name',
       searchText: (s) => fullName(s) + ' ' + s.studentNumber, searchPlaceholder: 'Search name or number', rowHref: (s) => '#/students/' + s.studentId,
