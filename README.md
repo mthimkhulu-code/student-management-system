@@ -1,4 +1,9 @@
-# Student management system
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/veltrix-logo-white.svg">
+  <img src="docs/brand/veltrix-logo.svg" alt="Veltrix Student Management" width="320">
+</picture>
+
+# Veltrix student management
 
 Spring Boot 4 REST API with a built-in web front end for administrators, lecturers and students.
 
@@ -28,7 +33,7 @@ Tests use an in-memory H2 database and need no setup: `./mvnw test`.
 | Role | Access |
 | --- | --- |
 | Admin | Everything: students, lecturers, programmes, courses, departments, enrolments, marks |
-| Lecturer | Only courses they are assigned to: see those students (no phone, date of birth or address) and enter marks |
+| Lecturer | Only courses they are assigned to: enrol students, see those students (no phone, date of birth or address), set assessments and enter marks |
 | Student | Only their own record, enrolments and marks |
 
 Creating a student or lecturer also creates their sign-in. The temporary password is shown once, and
@@ -50,7 +55,7 @@ the person must choose their own at first sign-in. Admins can reset a password f
 Plain HTML, CSS and JavaScript in `src/main/resources/static`. No build step.
 
 Signed-out visitors get a public front page; `#/signin` is the sign-in screen. The design notes,
-art direction and copy are in [docs/REDESIGN.md](docs/REDESIGN.md).
+colours, type and photo briefs are in [docs/REDESIGN.md](docs/REDESIGN.md).
 
 ```
 static/
@@ -65,7 +70,8 @@ static/
   js/shell.js         sidebar, top bar, breadcrumbs, search palette
   js/api.js           the only place that talks to /api
   js/dom.js, ui.js    DOM helpers and shared components
-  js/views/           one file per area: landing, auth, dashboard, admin, course, student
+  js/logo.js          the logo, drawn in the current text colour
+  js/views/           one file per area: landing, auth, dashboard, admin, course, enrol, student
 ```
 
 Each role sees its own navigation and pages. The administrator manages everything, a lecturer sees

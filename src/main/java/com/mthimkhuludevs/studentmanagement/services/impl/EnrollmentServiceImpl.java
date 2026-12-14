@@ -31,11 +31,11 @@ public class EnrollmentServiceImpl implements EnrollmentService {
 
     @Override
     public EnrollmentResponse enrollStudent(EnrollmentRequest request) {
-        Student student = studentRepository.findById(request.getStudentId())
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
+        // Check the course first, so nobody can look up students through a course they do not teach.
         Course course = courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found."));
         currentUser.requireTeaches(course.getCourseId());
+        Student student = findStudent(request);
         if (enrollmentRepository.existsByStudentStudentIdAndCourseCourseId(
                 student.getStudentId(), course.getCourseId())) {
             throw new IllegalArgumentException("That student is already enrolled in this course.");
@@ -80,6 +80,19 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         Enrollment enrollment = enrollmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Enrollment not found."));
         enrollmentRepository.delete(enrollment);
+    }
+
+    private Student findStudent(EnrollmentRequest request) {
+        if (request.getStudentId() != null) {
+            return studentRepository.findById(request.getStudentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
+        }
+        String number = request.getStudentNumber() == null ? "" : request.getStudentNumber().trim();
+        if (number.isEmpty()) {
+            throw new IllegalArgumentException("Give a student number.");
+        }
+        return studentRepository.findByStudentNumber(number)
+                .orElseThrow(() -> new ResourceNotFoundException("No student has that student number."));
     }
 
     private EnrollmentResponse mapToResponse(Enrollment enrollment) {

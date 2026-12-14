@@ -227,7 +227,9 @@ function showMenu(trigger, items) {
   }));
   document.body.append(el);
   const rect = trigger.getBoundingClientRect();
-  const left = Math.min(Math.max(8, rect.right - el.offsetWidth), window.innerWidth - el.offsetWidth - 8);
+  // Line up with the trigger's right edge, or its left edge when that would run off the screen.
+  const wanted = rect.right - el.offsetWidth >= 8 ? rect.right - el.offsetWidth : rect.left;
+  const left = Math.min(Math.max(8, wanted), window.innerWidth - el.offsetWidth - 8);
   let top = rect.bottom + 6;
   if (top + el.offsetHeight > window.innerHeight - 8) top = Math.max(8, rect.top - el.offsetHeight - 6);
   el.style.left = left + 'px';
@@ -303,27 +305,13 @@ export function errorState(message, retry) {
 export function skeletonPage() {
   const block = (w, ht) => h('div', { class: 'skeleton', style: 'width:' + w + ';height:' + ht });
   return h('div', { class: 'stack', 'aria-busy': 'true', 'aria-label': 'Loading' },
-    h('div', {}, block('14rem', '2rem'), h('div', { style: 'height:.6rem' }), block('22rem', '1rem')),
-    block('100%', '5.5rem'),
+    block('100%', '6rem'),
     h('div', { class: 'grid-2' }, block('100%', '16rem'), block('100%', '16rem')));
 }
 
 /* ================= charts ================= */
 
 function afterPaint(fn) { requestAnimationFrame(() => requestAnimationFrame(fn)); }
-
-export function barList(items, { format = (v) => v } = {}) {
-  const max = Math.max(1, ...items.map((i) => i.max ?? i.value));
-  const fills = [];
-  const root = h('div', { class: 'bars' }, items.map((i) => {
-    const fill = h('div', { class: 'bar-fill' });
-    fills.push([fill, Math.min(100, (i.value / max) * 100)]);
-    return h('div', { class: 'bar-row' }, i.href ? h('a', { class: 'label', href: i.href, title: i.label }, i.label) : h('span', { class: 'label', title: i.label }, i.label),
-      h('div', { class: 'bar-track', role: 'img', 'aria-label': i.label + ': ' + format(i.value) }, fill), h('span', { class: 'value' }, format(i.value)));
-  }));
-  afterPaint(() => fills.forEach(([el, pct]) => { el.style.width = pct + '%'; }));
-  return root;
-}
 
 export function gradeColumns(counts) {
   const letters = ['A', 'B', 'C', 'D', 'F'];
@@ -364,18 +352,6 @@ export function progress(value) {
   const bar = h('span');
   afterPaint(() => { bar.style.width = Math.max(0, Math.min(1, value)) * 100 + '%'; });
   return h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(value * 100) }, bar);
-}
-
-export function counter(el, target) {
-  if (reducedMotion() || !Number.isFinite(target) || target < 2) { el.textContent = String(target); return; }
-  const start = performance.now(), dur = 700;
-  const tick = (now) => {
-    const t = Math.min(1, (now - start) / dur);
-    el.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  el.textContent = '0';
-  requestAnimationFrame(tick);
 }
 
 /* ================= data table ================= */
@@ -420,7 +396,7 @@ export function dataTable(o) {
   const count = h('span', { class: 'count', 'aria-live': 'polite' });
   const toolbar = (search || selects.length) ? h('div', { class: 'dt-toolbar' }, search, selects, count) : null;
   const holder = h('div');
-  const root = h('div', {}, toolbar, holder);
+  const root = h('div', { class: 'dt-wrap' }, toolbar, holder);
 
   if (search) {
     const input = search.querySelector('input');
