@@ -1,10 +1,11 @@
-# ATLAS front-end redesign
+# Veltrix front-end redesign
 
-The brief's blanks, filled in from the code:
+The brief's blanks, filled in from the code and from later feedback:
 
 | Field | Value used |
 | --- | --- |
-| Brand | ATLAS (the name already in the app) |
+| Brand | Veltrix (renamed from ATLAS), with the supplied logo |
+| Visual reference | A supplied admin-dashboard screenshot: white sidebar and top bar, grey canvas, white cards, one blue |
 | Industry | Student records for higher education |
 | Audience | Students, lecturers and administrators of one institution |
 | Goal | Explain the product to a first-time visitor, make marks easy to trust, replace the decorative look |
@@ -25,10 +26,10 @@ inline form validation.
 | Problem (previous front end and typical portals) | What changed |
 | --- | --- |
 | Visitors landed on a sign-in form with no explanation | A public front page, with sign-in one click away |
-| Decoration stood in for content: rings, sparks, a tilted icon tile, a large greeting banner | Removed. Dashboards now start with figures and work to do |
+| Decoration stood in for content: sparks, a tilted icon tile, a large greeting banner | Removed. Dashboards start with figures and work to do |
 | Vague copy ("Your institution, connected") | Plain statements that can be checked against the code |
 | Students cannot see why a final mark is what it is, or why it is missing | A working mark sheet that applies the real grading rules |
-| Courses as large identical cards | A ruled register: code, name, progress, result |
+| Lecturers could not enrol students from the interface, although the API allowed it | **Enrol students** on the dashboard, sidebar, course page and "My students" |
 
 A real bug was also fixed: saving an assessment or marks ended in `reload is not defined`.
 
@@ -66,47 +67,41 @@ Footer: this page (the four links), account (sign in), project (source code).
 
 ### Idea
 
-The mark sheet. Ruled lines, blue ink for what you can act on, a highlighter for the number that matters,
-and a grade circled as it would be on a marked script. The one animation is the highlighter stroke under
-the final mark.
+A calm records desk. The layout, spacing and type follow the supplied reference; the content is only what the
+system actually holds. The reference's notifications, language switcher and sales figures were left out
+because nothing in the back end supports them.
+
+### Logo
+
+`js/logo.js` is a vector trace of the supplied artwork and takes the surrounding text colour (navy on light,
+near-white on dark). `docs/brand/` holds the original file and SVG copies.
+
+| Version | Where | Why |
+| --- | --- | --- |
+| Mark and name | Sidebar, site header | The "Student Management" line is unreadable at that size |
+| Full lockup | Sign-in, site footer | Room for the whole thing |
+| Mark only | Collapsed sidebar, favicon | Square space |
 
 ### Colour
 
-All text pairs meet WCAG AA (4.5:1); control borders meet 3:1.
+All text pairs meet WCAG AA (4.5:1) in both themes. The full list is in `css/tokens.css`.
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `--bg` | `#f1f4f5` | `#0f171e` | Page |
-| `--surface` | `#ffffff` | `#17222b` | Sheets, tables, dialogs |
-| `--surface-2` | `#e7ecee` | `#1f2d37` | Tracks, avatars |
-| `--text` | `#132430` | `#e9eff2` | Body and headings (14.4:1 light, 15.6:1 dark) |
-| `--text-2` | `#465762` | `#b4c3cc` | Supporting text |
-| `--line` | `#d3dce0` | `#2b3c48` | Hairlines |
-| `--line-strong` | `#74858f` | `#66798a` | Input borders |
-| `--accent` | `#1b4fa8` | `#94bcfb` | Ballpoint blue: actions, links |
-| `--mark` | `#ffe266` | `#f0d04a` | Highlighter, used sparingly |
-| `--danger` | `#a81f16` | `#ff978b` | Red pen: fails, destructive actions |
-| `--warn` | `#7d4e00` | `#f0b75c` | Grade D, suspended |
+| Token | Light | Use |
+| --- | --- | --- |
+| `--bg` | `#f3f4f6` | Page canvas |
+| `--surface` | `#ffffff` | Sidebar, top bar, cards, dialogs |
+| `--text` | `#283c50` | Body and headings |
+| `--text-2` | `#53637a` | Supporting text |
+| `--line` | `#e5e7eb` | Hairlines and card borders |
+| `--primary` | `#3454d1` | Actions, active navigation, the summary card |
+| `--logo` | `#001d4b` | The logo |
+| `--ok-bar`, `--warn-bar`, `--danger-bar` | `#17c666`, `#ffa21d`, `#ea4d4d` | Progress bars |
 
 ### Type
 
-| Role | Family | Weights |
-| --- | --- | --- |
-| Display | Schibsted Grotesk | 700, 800 |
-| Body | Atkinson Hyperlegible Next | 400, 600, 700 |
-| Mono | Atkinson Hyperlegible Mono | 400, 700 |
-
-Atkinson Hyperlegible was designed to keep similar characters apart (0 and O, 1 and l), which matters for
-student numbers and temporary passwords. All three are self-hosted under the SIL Open Font License.
-
-| Style | Size | Line height | Letter spacing |
-| --- | --- | --- | --- |
-| Display | `clamp(2.5rem, 1.5rem + 3.4vw, 4rem)` | 1.02 | -0.028em |
-| Section heading | `clamp(1.875rem, 1.4rem + 2vw, 3rem)` | 1.1 | -0.018em |
-| Subheading | `clamp(1.25rem, 1.15rem + .45vw, 1.5rem)` | 1.15 | -0.018em |
-| Lead | `clamp(1.125rem, 1.04rem + .4vw, 1.3125rem)` | 1.55 | 0 |
-| Body (site) | `clamp(1rem, .96rem + .2vw, 1.125rem)` | 1.6 | 0 |
-| Body (app) | `.9375rem` | 1.5 | 0 |
+One family, Inter (variable, self-hosted under the SIL Open Font License), with tabular figures in tables and
+totals. Headings are 700; the app body is 14px and the public page 16px. Small buttons and table headings are
+bold uppercase, as in the reference.
 
 ### Photography
 
@@ -162,25 +157,26 @@ Export as JPEG at about the size given, under 300 KB.
 
 Generated people are illustrations. Do not caption them as your students or staff.
 
-### Graphic and interface guidelines
+### Layout and interface guidelines
 
-- **Ruled sheets.** A 2px ink rule on top and hairlines inside. No drop shadows except on menus and dialogs.
-- **Figures.** The overview is one ruled line of numbers, not separate tiles.
-- **Grades.** A circle around the letter; the letter carries the meaning, colour only supports it.
-- **Charts.** Flat bars on a baseline, value written above or beside each.
-- **Interface previews.** Built from the app's own table styles, labelled as made-up data.
+- **Shell.** White sidebar (280px, collapses to icons, a drawer on phones), 80px top bar, then a strip with
+  the page title, breadcrumbs and page actions.
+- **Cards.** 1px border, 10px radius, a very soft shadow.
+- **Dashboard.** Four figures with a progress bar each, one chart, one blue summary card with a short list.
+- **Charts.** Plain bars with gridlines and a text table for screen readers.
+- **Interface previews.** Labelled as made-up data.
 - **Icons.** The app's existing inline set: one stroke weight (1.75), no added library.
 
 ---
 
 ## Phase 3: Copy
 
-**Navigation:** ATLAS · How marks work · Who it's for · Privacy · Questions · Sign in
+**Navigation:** Veltrix logo · How marks work · Who it's for · Privacy · Questions · Sign in
 
 **Hero**
 - Headline: See how every final mark adds up.
-- Sub: ATLAS keeps courses, assessments and results for one institution. Lecturers enter the marks, the
-  system does the weighting, and each student sees their own result.
+- Sub: Veltrix keeps courses, assessments and results for one institution. Lecturers enrol their classes and
+  enter the marks, the system does the weighting, and each student sees their own result.
 - Primary: Sign in. Secondary: See what each role gets.
 - Showcase: the mark sheet for an example course (Assignment 1 20%, Semester test 30%, Exam 50%), with
   `hero.jpg` below the facts strip.
@@ -201,9 +197,13 @@ Students see their own courses and marks. Lecturers see the students in the cour
 phone numbers, dates of birth, gender or home addresses. Changing or resetting a password signs that account
 out everywhere it was open.
 
+**Lecturers enrol their own classes**
+Type or paste student numbers into a course you teach, or tick students from your other classes. Each number
+gets its own answer, so one typo does not hold up the rest. Removing a student is left to an administrator.
+
 **Set up in the order an institution works**
 1. Add departments and programmes 2. Add the courses 3. Add lecturers and students
-4. Assign courses and enrol students 5. Set assessments and enter marks
+4. Assign lecturers to their courses 5. Enrol students into courses 6. Set assessments and enter marks
 
 **What you see when you sign in**
 
@@ -213,7 +213,7 @@ out everywhere it was open.
 | Lecturers | The courses you teach, and what still needs marking | Sign in with your email address. Your dashboard starts with the students who are waiting for a mark. |
 | Administrators | People and academic structure | You create the records everyone else works from, and the accounts they sign in with. |
 
-**Before you sign in** (including what ATLAS does not do)
+**Before you sign in** (including what Veltrix does not do)
 
 - **How do I get an account?** Ask your institution's administrator. They create it and give you a username
   and a temporary password. There is no sign-up form.
@@ -223,7 +223,7 @@ out everywhere it was open.
 - **Why is my final mark still "In progress"?** The course weights must add up to 100% and every assessment
   must have a mark for you.
 - **What do the letter grades mean?** A is 75% and up, B 70 to 74, C 60 to 69, D 50 to 59, F below 50.
-- **Can I submit assignments or read announcements here?** No. ATLAS keeps records. It does not host
+- **Can I submit assignments or read announcements here?** No. Veltrix keeps records. It does not host
   learning material, submissions, messages or notifications.
 - **Does it work on a phone?** Yes. It runs in the browser. Closing the tab signs you out.
 
@@ -238,21 +238,31 @@ You will choose your own password straight away. **Sign in**
 
 | File | Contents |
 | --- | --- |
-| `css/tokens.css` | Fonts, colour, type and spacing variables, light and dark |
+| `css/tokens.css` | Font, colour, type and spacing variables, light and dark |
 | `css/components.css` | Buttons, forms, tables, dialogs, charts, states |
 | `css/layout.css` | App shell, sign-in, dashboards, course pages |
 | `css/site.css` | Front page |
 | `js/views/landing.js` | Front page, mark sheet, role tabs, mobile drawer |
+| `js/views/dashboard.js`, `widgets.js` | Dashboards and their cards and chart |
+| `js/views/enrol.js` | The enrolment dialog |
 
 Included: `header`, `nav`, `main`, `section` and `footer` landmarks; visible focus rings; a mobile drawer on
 the front page and in the app; alt text and fixed aspect ratios for photos; reduced-motion support; a skip
-link that now moves focus without changing the page.
+link that moves focus without changing the page.
 
 The mark sheet repeats the rules in `GradeServiceImpl`. If you change grade boundaries there, change
 `letterFor` in `js/dom.js` too.
 
+### One back-end change
+
+`POST /api/enrollments` now accepts `studentNumber` as an alternative to `studentId`
+(`EnrollmentRequest`, `EnrollmentServiceImpl`), so a lecturer can add a student they do not already teach.
+The existing check that a lecturer teaches the course still runs first. Removing an enrolment is still
+administrator-only.
+
 ### How it was checked
 
-The interface was driven in Chromium against a small stand-in for the API with made-up data, because Maven
-Central was not reachable and the Spring Boot server could not be built. No Java, SQL or configuration under
-`src/main/java` or `application.properties` changed. **Run it once against your real database before merging.**
+The interface was driven in Chromium against a small stand-in for the API with made-up data. Maven Central was
+not reachable, so **the Spring Boot application was not built or run**. The changed enrolment service was only
+compiled and exercised against stand-in classes. Run `./mvnw test`, then try an enrolment as a lecturer
+against your real database before merging.

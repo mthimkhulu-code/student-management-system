@@ -1,7 +1,10 @@
 // The frame around every signed-in page: sidebar, top bar, breadcrumbs, search and theme.
-import { h, icon, initials, reducedMotion } from './dom.js';
+import { h, icon, initials, reducedMotion, toast } from './dom.js';
+import { logo } from './logo.js';
 import { session, load } from './api.js';
 import { attachMenu, openDialog } from './ui.js';
+import { studentForm, lecturerForm, courseForm } from './views/admin.js';
+import { enrolStudents } from './views/enrol.js';
 
 export const NAV = {
   ADMIN: [
@@ -24,44 +27,75 @@ const ROLE_NAME = { ADMIN: 'Administrator', LECTURER: 'Lecturer', STUDENT: 'Stud
 const effectiveTheme = () => document.documentElement.getAttribute('data-theme')
   || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
+/* Shortcuts behind the "+" button and the sidebar card. Only things the role is allowed to do. */
+function quickActions(me) {
+  if (me.role === 'ADMIN') return [
+    { label: 'Add student', icon: 'users', onClick: () => studentForm({}) },
+    { label: 'Add lecturer', icon: 'user', onClick: async () => { try { lecturerForm({ departments: await load.departments() }); } catch (e) { toast(e.message, 'error'); } } },
+    { label: 'Add course', icon: 'book', onClick: () => courseForm({}) },
+  ];
+  if (me.role === 'LECTURER') return [{ label: 'Enrol students', icon: 'users', onClick: () => enrolStudents({ me }) }];
+  return [];
+}
+
+function sideCard(me, actions) {
+  const copy = {
+    ADMIN: ['users', 'New student', 'Their username and a temporary password are created for them.', 'Add student'],
+    LECTURER: ['users', 'Your class list', 'Add students to your courses by student number.', 'Enrol students'],
+    STUDENT: ['award', 'Your results', 'A final mark appears once every assessment is marked.', 'View grades'],
+  }[me.role];
+  const [ic, title, text, label] = copy;
+  return h('div', { class: 'side-card' }, icon(ic, 24), h('strong', {}, title), h('p', {}, text),
+    actions.length ? h('button', { type: 'button', class: 'btn block', onclick: actions[0].onClick }, label) : h('a', { class: 'btn block', href: '#/grades' }, label));
+}
+
 export function renderShell(me, { onLogout }) {
   const root = h('div', { class: 'app' });
   let collapsed = false;
   try { collapsed = localStorage.getItem('sms.sidebar') === 'collapsed'; } catch (e) { /* ignore */ }
   root.dataset.collapsed = String(collapsed);
 
+  const narrow = window.matchMedia('(max-width: 56rem)');
   const closeDrawer = () => { delete root.dataset.drawer; };
+  const actions = quickActions(me);
 
   /* sidebar */
   const links = new Map();
-  const nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, NAV[me.role].map((group) => h('div', { class: 'nav-group' },
-    group.label ? h('div', { class: 'nav-label' }, group.label) : null,
+  const nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, NAV[me.role].map((group, n) => h('div', { class: 'nav-group' },
+    h('div', { class: 'nav-label' }, n === 0 ? 'Navigation' : group.label),
     group.items.map(([path, label, ic]) => {
-      const a = h('a', { href: '#/' + path, title: label, onclick: closeDrawer }, icon(ic, 18), h('span', {}, label));
+      const a = h('a', { href: '#/' + path, title: label, onclick: closeDrawer }, icon(ic, 18), h('span', {}, label), icon('right', 14));
       links.set(path, a);
       return a;
     }))));
-  const collapseLabel = h('span', {}, collapsed ? 'Expand' : 'Collapse');
-  const collapseBtn = h('button', { type: 'button', title: 'Collapse sidebar', 'aria-label': collapsed ? 'Expand sidebar' : 'Collapse sidebar', 'aria-expanded': String(!collapsed) }, icon('left', 18), collapseLabel);
-  collapseBtn.addEventListener('click', () => {
-    const next = root.dataset.collapsed !== 'true';
-    root.dataset.collapsed = String(next);
-    collapseBtn.setAttribute('aria-expanded', String(!next));
-    collapseBtn.setAttribute('aria-label', next ? 'Expand sidebar' : 'Collapse sidebar');
-    collapseLabel.textContent = next ? 'Expand' : 'Collapse';
-    try { localStorage.setItem('sms.sidebar', next ? 'collapsed' : 'open'); } catch (e) { /* ignore */ }
-  });
-  const sidebar = h('aside', { class: 'sidebar on-brand', id: 'sidebar' },
-    h('div', { class: 'brand' }, h('div', { class: 'brand-mark' }, icon('brand', 18)), h('div', { class: 'brand-name' }, 'ATLAS')),
-    nav, h('div', { class: 'sidebar-foot' }, collapseBtn));
+  const sidebar = h('aside', { class: 'sidebar', id: 'sidebar' },
+    h('a', { class: 'brand', href: '#/', 'aria-label': 'Veltrix home', onclick: closeDrawer },
+      h('span', { class: 'brand-wide' }, logo({ height: 46 })), h('span', { class: 'brand-small' }, logo({ height: 36, variant: 'mark' }))),
+    h('div', { class: 'side-scroll' }, nav, sideCard(me, actions)));
 
   /* top bar */
-  const crumbs = h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' });
-  const menuToggle = h('button', { type: 'button', class: 'btn ghost icon menu-toggle', 'aria-label': 'Open menu', 'aria-controls': 'sidebar', onclick: () => { root.dataset.drawer = 'open'; } }, icon('menu', 20));
-  const searchBtn = h('button', { type: 'button', class: 'search-trigger', 'aria-label': 'Search', onclick: () => openPalette(me) }, icon('search', 16), h('span', {}, 'Search'), h('kbd', {}, '/'));
+  const menuToggle = h('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Toggle menu', 'aria-controls': 'sidebar' }, icon('menu', 22));
+  menuToggle.addEventListener('click', () => {
+    if (narrow.matches) { root.dataset.drawer = 'open'; return; }
+    const next = root.dataset.collapsed !== 'true';
+    root.dataset.collapsed = String(next);
+    try { localStorage.setItem('sms.sidebar', next ? 'collapsed' : 'open'); } catch (e) { /* ignore */ }
+  });
 
-  const themeBtn = h('button', { type: 'button', class: 'btn ghost icon', 'aria-label': 'Switch theme' });
-  const paintTheme = () => { themeBtn.replaceChildren(icon(effectiveTheme() === 'dark' ? 'sun' : 'moon', 18)); themeBtn.title = effectiveTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'; };
+  let quickBtn = null;
+  if (actions.length) {
+    quickBtn = h('button', { type: 'button', class: 'btn-quick', 'aria-label': 'Quick actions' }, icon('plus', 18));
+    attachMenu(quickBtn, () => actions);
+  }
+
+  const searchBtn = h('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Search', title: 'Search ( / )', onclick: () => openPalette(me) }, icon('search', 20));
+
+  const fullBtn = document.fullscreenEnabled
+    ? h('button', { type: 'button', class: 'btn-icon full-toggle', 'aria-label': 'Toggle full screen', title: 'Full screen', onclick: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } }, icon('expand', 20))
+    : null;
+
+  const themeBtn = h('button', { type: 'button', class: 'btn-icon', 'aria-label': 'Switch theme' });
+  const paintTheme = () => { themeBtn.replaceChildren(icon(effectiveTheme() === 'dark' ? 'sun' : 'moon', 20)); themeBtn.title = effectiveTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'; };
   themeBtn.addEventListener('click', () => {
     const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
@@ -70,8 +104,8 @@ export function renderShell(me, { onLogout }) {
   });
   paintTheme();
 
-  const userBtn = h('button', { type: 'button', class: 'user-btn', 'aria-label': 'Account menu' },
-    h('span', { class: 'avatar', 'aria-hidden': 'true' }, /^\d+$/.test(me.username) ? icon('user', 16) : initials(me.username)), h('span', { class: 'who' }, me.username, h('small', {}, ROLE_NAME[me.role])), icon('down', 14));
+  const userBtn = h('button', { type: 'button', class: 'user-btn', 'aria-label': 'Account menu for ' + me.username },
+    h('span', { class: 'avatar', 'aria-hidden': 'true' }, /^\d+$/.test(me.username) ? icon('user', 18) : initials(me.username)));
   attachMenu(userBtn, () => [
     { head: me.username, sub: ROLE_NAME[me.role] },
     { divider: true },
@@ -79,7 +113,8 @@ export function renderShell(me, { onLogout }) {
     { label: 'Sign out', icon: 'logout', onClick: onLogout },
   ]);
 
-  const topbar = h('header', { class: 'topbar' }, menuToggle, crumbs, h('div', { class: 'top-actions' }, searchBtn, themeBtn, userBtn));
+  const crumbs = h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' });
+  const topbar = h('header', { class: 'topbar' }, menuToggle, quickBtn, h('div', { class: 'top-actions' }, searchBtn, fullBtn, themeBtn, userBtn));
   const page = h('main', { class: 'page', id: 'page', tabindex: '-1' });
   root.append(sidebar, h('div', { class: 'scrim', onclick: closeDrawer }), h('div', { class: 'content' }, topbar, page));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
@@ -87,6 +122,7 @@ export function renderShell(me, { onLogout }) {
   return {
     root,
     page,
+    crumbs,
     setActive(section) {
       for (const [path, a] of links) {
         if (path === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -95,7 +131,7 @@ export function renderShell(me, { onLogout }) {
     setCrumbs(list) {
       crumbs.replaceChildren();
       list.forEach((c, i) => {
-        if (i) crumbs.append(icon('right', 14));
+        if (i) crumbs.append(icon('right', 12));
         const last = i === list.length - 1;
         crumbs.append(c.href && !last ? h('a', { href: c.href }, c.label) : h('span', { 'aria-current': last ? 'page' : null }, c.label));
       });

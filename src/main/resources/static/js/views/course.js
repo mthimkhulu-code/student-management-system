@@ -66,13 +66,12 @@ export async function courseDetail({ me, id, sub }) {
     : [['', 'Overview'], ['students', 'Students', rows.length], ['assessments', 'Assessments', assessments.length], ['marks', 'Results']];
   const current = tabs.some((t) => t[0] === (sub || '')) ? (sub || '') : '';
 
-  const hero = h('div', { class: 'hero' },
-    h('div', { class: 'page-head' },
-      h('div', {}, h('span', { class: 'code' }, course.courseCode), h('h1', {}, course.courseName),
-        h('div', { class: 'meta' }, h('span', {}, course.credits + ' credits'), h('span', {}, 'Semester ' + course.semester), h('span', {}, course.department || 'No department'))),
-      enrol ? h('div', { class: 'actions' },
-        admin ? h('button', { type: 'button', class: 'btn secondary', onclick: () => courseForm({ course }) }, icon('edit', 16), 'Edit course') : null,
-        h('button', { type: 'button', class: 'btn', onclick: enrol }, icon('plus', 16), 'Enrol students')) : null),
+  const actions = enrol ? [
+    admin ? h('button', { type: 'button', class: 'btn secondary', onclick: () => courseForm({ course }) }, icon('edit', 16), 'Edit course') : null,
+    h('button', { type: 'button', class: 'btn', onclick: enrol }, icon('plus', 16), 'Enrol students'),
+  ] : null;
+  const lead = h('div', { class: 'panel course-lead' },
+    h('div', { class: 'meta' }, h('span', { class: 'pill' }, course.courseCode), h('span', {}, course.credits + ' credits'), h('span', {}, 'Semester ' + course.semester), h('span', {}, course.department || 'No department')),
     h('nav', { class: 'tabs', 'aria-label': 'Course sections' }, tabs.map(([key, label, count]) =>
       h('a', { href: base + (key ? '/' + key : ''), 'aria-current': key === current ? 'page' : null }, label, count !== undefined ? h('span', { class: 'badge' }, count) : null))));
 
@@ -86,7 +85,7 @@ export async function courseDetail({ me, id, sub }) {
     ? myMarks(rows[0], assessments, studentMarks, course.courseId)
     : marksTab({ rows });
   else content = overview({ me, course, rows, graded, teachers, teaches, enrol, grades: graded.map((r) => r.grade), assessments, studentMarks });
-  return { title: course.courseName, hero, content, crumbs, docTitle: course.courseCode };
+  return { title: course.courseName, actions, lead, content, crumbs, docTitle: course.courseCode };
 }
 
 function overview({ me, course, rows, graded, teachers, teaches, enrol, grades, assessments, studentMarks }) {
@@ -111,7 +110,7 @@ function myMarks(row, assessments, studentMarks, courseId) {
   const complete = row && row.grade && row.grade.finalMark !== null && row.grade.finalMark !== undefined;
   if (!row) return panel('My results', emptyState({ iconName: 'book', title: 'Not enrolled in this course', text: 'Assessment details and marks are available to students enrolled in this course.' }));
   const result = complete
-    ? h('div', { class: 'split' }, h('strong', { style: 'font:600 var(--fs-2xl) var(--font-display)' }, mark(row.grade.finalMark) + '%'), stamp(row.grade.letterGrade, true))
+    ? h('div', { class: 'split' }, h('strong', { style: 'font-size:var(--fs-2xl)' }, mark(row.grade.finalMark) + '%'), stamp(row.grade.letterGrade, true))
     : h('div', { class: 'assessment-progress-note' }, 'Your final grade will appear when every assessment is marked and the course weights total 100%.');
   return panel('My results', h('div', { class: 'stack' },
     result,

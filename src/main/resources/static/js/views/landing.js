@@ -1,12 +1,13 @@
 // The public front page. Every claim here describes something the back end actually does.
 import { h, icon, letterFor, mark } from '../dom.js';
 import { openDialog, stamp } from '../ui.js';
+import { logo } from '../logo.js';
 
 const REPO = 'https://github.com/mthimkhulu-code/student-management-system';
 
 const NAV_LINKS = [['#marks', 'How marks work'], ['#roles', 'Who it’s for'], ['#privacy', 'Privacy'], ['#questions', 'Questions']];
 
-const wordmark = () => h('a', { class: 'wordmark', href: '#top' }, h('span', { class: 'brand-mark' }, icon('brand', 18)), 'ATLAS');
+const wordmark = (options) => h('a', { class: 'wordmark', href: '#top', 'aria-label': 'Veltrix, back to the top' }, logo(options));
 
 /** A framed photograph. Drop the file into css/photos and it appears; see docs/REDESIGN.md for the brief. */
 function photo(file, alt, ratio, width, height) {
@@ -155,7 +156,7 @@ function roleTabs() {
     h('div', {}, h('h3', {}, r.title), h('p', {}, r.text), h('ul', {}, r.points.map((p) => h('li', {}, p)))),
     h('figure', { class: 'preview' },
       h('div', { class: 'window' },
-        h('div', { class: 'window-side', 'aria-hidden': 'true' }, h('span', { class: 'window-brand' }, h('span', { class: 'brand-mark' }, icon('brand', 14)), 'ATLAS'),
+        h('div', { class: 'window-side', 'aria-hidden': 'true' }, h('span', { class: 'window-brand' }, logo({ height: 30 })),
           r.nav.map((n, x) => h('span', { class: x === r.active ? 'on' : null }, n))),
         h('div', { class: 'window-main' }, r.preview())),
       h('figcaption', {}, 'Made-up names and marks, to show the layout.'))));
@@ -192,7 +193,7 @@ const QUESTIONS = [
   ['I forgot my password. What now?', 'Ask an administrator to reset it. You get a new temporary password and choose your own when you sign in. There is no reset-by-email.'],
   ['Why is my final mark still “In progress”?', 'A final mark needs two things: the assessment weights for the course add up to 100%, and every assessment has a mark for you. Until both are true, no final mark is shown.'],
   ['What do the letter grades mean?', 'A is 75% and up, B is 70 to 74, C is 60 to 69, D is 50 to 59, and F is below 50.'],
-  ['Can I submit assignments or read announcements here?', 'No. ATLAS keeps records: courses, enrolments, assessments and marks. It does not host learning material, submissions, messages or notifications.'],
+  ['Can I submit assignments or read announcements here?', 'No. Veltrix keeps records: courses, enrolments, assessments and marks. It does not host learning material, submissions, messages or notifications.'],
   ['Does it work on a phone?', 'Yes. It runs in the browser, so there is nothing to install. Closing the tab signs you out.'],
 ];
 
@@ -202,10 +203,10 @@ export function landingScreen() {
   return h('div', { class: 'site' + (slots ? ' show-slots' : ''), id: 'top' },
     header(),
     h('main', { id: 'page', tabindex: '-1' },
-      h('section', { class: 'hero-band on-brand', 'aria-labelledby': 'hero-title' }, h('div', { class: 'wrap hero-grid' },
+      h('section', { class: 'hero-band', 'aria-labelledby': 'hero-title' }, h('div', { class: 'wrap hero-grid' },
         h('div', { class: 'hero-copy' },
           h('h1', { id: 'hero-title' }, 'See how every final mark adds up.'),
-          h('p', {}, 'ATLAS keeps courses, assessments and results for one institution. Lecturers enrol their classes and enter the marks, the system does the weighting, and each student sees their own result.'),
+          h('p', {}, 'Veltrix keeps courses, assessments and results for one institution. Lecturers enrol their classes and enter the marks, the system does the weighting, and each student sees their own result.'),
           h('div', { class: 'hero-actions' }, h('a', { class: 'btn large', href: '#/signin' }, 'Sign in'), h('a', { class: 'btn secondary large', href: '#roles' }, 'See what each role gets'))),
         h('div', { class: 'sheet-stack' }, markSheet()))),
 
@@ -244,18 +245,18 @@ export function landingScreen() {
         h('h2', { id: 'roles-title' }, 'What you see when you sign in'), tablist, panels)),
 
       h('section', { class: 'wrap band faq', id: 'questions', 'aria-labelledby': 'questions-title' },
-        h('div', {}, h('h2', { id: 'questions-title' }, 'Before you sign in'), h('p', { class: 'lede' }, 'Including what ATLAS does not do.')),
+        h('div', {}, h('h2', { id: 'questions-title' }, 'Before you sign in'), h('p', { class: 'lede' }, 'Including what Veltrix does not do.')),
         h('div', { class: 'faq-list' }, QUESTIONS.map(([q, a]) => h('details', {}, h('summary', {}, q), h('p', {}, a))))),
 
-      h('section', { class: 'closing-band on-brand', 'aria-labelledby': 'closing-title' }, h('div', { class: 'wrap band closing' },
+      h('section', { class: 'closing-band', 'aria-labelledby': 'closing-title' }, h('div', { class: 'wrap band closing' },
         h('div', {},
           h('h2', { id: 'closing-title' }, 'Got your sign-in details?'),
           h('p', {}, 'Use the username and temporary password your administrator gave you. You will choose your own password straight away.'),
           h('a', { class: 'btn large', href: '#/signin' }, 'Sign in')),
         photo('builder.jpg', 'A developer at a kitchen table testing the system on a laptop, with sketches of screens nearby', 'r-4x3', 1600, 1200)))),
 
-    h('footer', { class: 'site-footer on-brand' }, h('div', { class: 'wrap' },
-      h('div', {}, wordmark(), h('p', {}, 'Student records for courses, assessments and results.')),
+    h('footer', { class: 'site-footer' }, h('div', { class: 'wrap' },
+      h('div', {}, wordmark({ height: 84, variant: 'full' }), h('p', {}, 'Student records for courses, assessments and results.')),
       h('div', {}, h('h2', {}, 'This page'), h('ul', {}, NAV_LINKS.map(([href, label]) => h('li', {}, h('a', { href }, label))))),
       h('div', {}, h('h2', {}, 'Account'), h('ul', {}, h('li', {}, h('a', { href: '#/signin' }, 'Sign in')))),
       h('div', {}, h('h2', {}, 'Project'), h('ul', {}, h('li', {}, h('a', { href: REPO, rel: 'noopener' }, 'Source code on GitHub')))))));

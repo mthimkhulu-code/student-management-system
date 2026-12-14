@@ -11,17 +11,11 @@ const $app = document.getElementById('app');
 let shell = null;
 let navToken = 0;
 
-function pageHead({ title, subtitle, actions }) {
-  return h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, title), subtitle ? h('p', {}, subtitle) : null),
-    actions ? h('div', { class: 'actions' }, actions) : null);
-}
-
-// Every signed-in page is a navy heading band with the content rising into it.
-function paintPage(head, content, { flat = false } = {}) {
-  shell.page.classList.toggle('flat', flat);
+// Every signed-in page: a title strip with breadcrumbs and actions, then the content.
+function paintPage({ title, actions, lead, subtitle }, content) {
   shell.page.replaceChildren(
-    h('div', { class: 'band-head on-brand' }, h('div', { class: 'page-inner' }, head)),
-    h('div', { class: 'page-body page-inner' }, content));
+    h('div', { class: 'strip' }, h('h1', {}, title), shell.crumbs, actions ? h('div', { class: 'actions' }, actions) : null),
+    h('div', { class: 'page-body' }, lead || null, subtitle ? h('p', { class: 'page-note' }, subtitle) : null, content));
 }
 
 function logout() {
@@ -35,7 +29,7 @@ function logout() {
 
 function afterAuth() { shell = null; location.hash = '#/'; route(); }
 
-setExpiredHandler(() => { shell = null; $app.replaceChildren(loginScreen({ message: 'Your session ended. Sign in again.', onDone: afterAuth })); document.title = 'Sign in | ATLAS'; });
+setExpiredHandler(() => { shell = null; $app.replaceChildren(loginScreen({ message: 'Your session ended. Sign in again.', onDone: afterAuth })); document.title = 'Sign in | Veltrix'; });
 
 function parse() {
   const [section = '', id, sub] = location.hash.replace(/^#\/?/, '').split('/');
@@ -47,11 +41,11 @@ function showPublic() {
   const hash = location.hash;
   if (hash.startsWith('#/') && hash !== '#/') {
     if (!$app.querySelector('#u')) $app.replaceChildren(loginScreen({ onDone: afterAuth }));
-    document.title = 'Sign in | ATLAS';
+    document.title = 'Sign in | Veltrix';
     window.scrollTo(0, 0);
     return;
   }
-  document.title = 'ATLAS student records';
+  document.title = 'Veltrix student records';
   if ($app.querySelector('.site')) return; // the browser handles the jump to a section
   $app.replaceChildren(landingScreen());
   const target = hash.length > 1 && !hash.startsWith('#/') ? document.getElementById(hash.slice(1)) : null;
@@ -75,7 +69,7 @@ async function route() {
   if (me.mustChangePassword) {
     shell = null;
     $app.replaceChildren(forcedChangeScreen({ onDone: afterAuth, onLogout: logout }));
-    document.title = 'Choose a password | ATLAS';
+    document.title = 'Choose a password | Veltrix';
     return;
   }
   if (!shell || shell.user !== me.username) {
@@ -98,22 +92,21 @@ async function route() {
   const token = ++navToken;
   shell.setActive(section);
   // Only show the skeleton if loading is slow enough to notice.
-  const timer = setTimeout(() => { if (token === navToken) paintPage(h('div', { class: 'page-head', 'aria-hidden': 'true' }, h('h1', {}, '\u00a0')), skeletonPage()); }, 140);
+  const timer = setTimeout(() => { if (token === navToken) paintPage({ title: '\u00a0' }, skeletonPage()); }, 140);
   let result;
   try { result = await view(); } catch (e) {
     clearTimeout(timer);
     if (token !== navToken || e.status === 401) return;
     shell.setCrumbs([{ label: 'Something went wrong' }]);
-    paintPage(pageHead({ title: 'That did not load' }), errorState(e.message, reload), { flat: true });
+    paintPage({ title: 'That did not load' }, errorState(e.message, reload));
     return;
   }
   clearTimeout(timer);
   if (token !== navToken) return;
 
-  const crumbs = result.crumbs || [{ label: result.title }];
-  shell.setCrumbs([{ label: 'Home', href: '#/' }, ...(section === '' && !result.crumbs ? [] : crumbs)].filter((c, i, a) => !(a.length > 1 && i === 0 && c.label === 'Home' && crumbs[0] && crumbs[0].label === 'Dashboard')));
-  paintPage(result.hero || pageHead(result), result.content);
-  document.title = (result.docTitle || result.title) + ' | ATLAS';
+  shell.setCrumbs([{ label: 'Home', href: '#/' }, ...(result.crumbs || [{ label: result.title }])]);
+  paintPage(result, result.content);
+  document.title = (result.docTitle || result.title) + ' | Veltrix';
   window.scrollTo(0, 0);
   if (!document.activeElement || document.activeElement === document.body) shell.page.focus({ preventScroll: true });
 }

@@ -48,7 +48,7 @@ const PATHS = {
   logout: 'M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9',
   sidebar: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16',
   cap: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5',
-  brand: 'M5 3h14v18H5zM8 8h8M8 12h3M8.5 16.5l2 2 5-5.5',
+  expand: 'M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   eyeoff: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.9A16.5 16.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2',
@@ -94,8 +94,3 @@ export const fmtDate = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString(
 export const initials = (name) => (name || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 export const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 export const letterFor = (m) => (m >= 75 ? 'A' : m >= 70 ? 'B' : m >= 60 ? 'C' : m >= 50 ? 'D' : 'F');
-
-export function greeting(name) {
-  const hour = new Date().getHours();
-  return (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + (name ? ', ' + name : '');
-}
