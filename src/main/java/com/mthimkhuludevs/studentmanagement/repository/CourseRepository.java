@@ -3,6 +3,7 @@ package com.mthimkhuludevs.studentmanagement.repository;
 import com.mthimkhuludevs.studentmanagement.models.Course;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +14,10 @@ import java.util.List;
 
 @Repository
 public interface CourseRepository extends JpaRepository<Course, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = {"department"})
+    List<Course> findAll();
 
     Optional<Course> findByCourseCode(String courseCode);
 

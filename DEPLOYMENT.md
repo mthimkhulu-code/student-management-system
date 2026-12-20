@@ -56,6 +56,14 @@ The app reads the `PORT` variable that the platform sets, so you do not configur
 
 Free tiers often put the service to sleep when idle. The first visit after a pause can take up to a minute while it starts.
 
+## Keeping it fast
+
+Every database query is a network round trip. Supabase has no African region (see [its region list](https://supabase.com/docs/guides/platform/regions)), so from South Africa each round trip to the database costs well over 100 ms.
+
+- **Run the app in the same region as the database.** If the project is in Frankfurt, deploy the service in Frankfurt. Then queries take a millisecond or two and only the browser's single trip to the app is long. Running the app on your own computer against a database in Europe is the slowest setup, because every query crosses the ocean.
+- **Keep the number of queries per request small.** Lists load their related records in one query rather than one per row. If a page is slow, set `SHOW_SQL=true`, load it once and count the statements in the log. It should be a handful, not one per row.
+- **Free hosts sleep.** The first visit after a pause is slow for that reason, not because of the database.
+
 ## 5. After the first sign-in
 
 1. Sign in as `admin` with `ADMIN_PASSWORD`.

@@ -60,11 +60,13 @@ public class LecturerServiceImpl implements LecturerService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public LecturerResponse getLecturerById(Long id) {
         return mapToResponse(findLecturer(id));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<LecturerResponse> getAllLecturers() {
         return lecturerRepository.findAll().stream().map(this::mapToResponse).toList();
     }

@@ -131,6 +131,7 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public GradeResponse getGrade(Long id) {
         Grade grade = findGrade(id);
         Enrollment enrollment = grade.getEnrollment();
@@ -143,6 +144,7 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<GradeResponse> getAllGrades() {
         List<Grade> visible;
         if (currentUser.isStudent()) {
