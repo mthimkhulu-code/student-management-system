@@ -66,6 +66,7 @@ public class StudentServiceImpl implements StudentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public StudentResponse getStudentById(Long id) {
         if (currentUser.isStudent()) {
             if (!currentUser.student().getStudentId().equals(id)) {
@@ -84,6 +85,7 @@ public class StudentServiceImpl implements StudentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<StudentResponse> getAllStudents() {
         return visibleStudents().stream()
                 .map(this::mapToResponse)
@@ -92,6 +94,7 @@ public class StudentServiceImpl implements StudentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<StudentResponse> searchStudents(String keyword) {
         String needle = keyword.trim().toLowerCase();
         return getAllStudents().stream()

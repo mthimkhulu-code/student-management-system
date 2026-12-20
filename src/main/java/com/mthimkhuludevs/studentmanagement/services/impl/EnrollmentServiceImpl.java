@@ -50,6 +50,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<EnrollmentResponse> getAllEnrollments() {
         List<Enrollment> visible;
         if (currentUser.isStudent()) {
@@ -66,6 +67,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<EnrollmentResponse> getStudentEnrollments(Long studentId) {
         if (currentUser.isStudent() && !currentUser.student().getStudentId().equals(studentId)) {
             throw new AccessDeniedException("Students can only view their own enrolments.");
