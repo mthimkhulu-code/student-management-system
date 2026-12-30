@@ -38,7 +38,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // Public admissions endpoints: applicants do not need an account.
-                        .requestMatchers(HttpMethod.POST, "/api/applications", "/api/applications/").permitAll()\n                        .requestMatchers(HttpMethod.OPTIONS, "/api/applications/**", "/api/programs/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/applications", "/api/applications/").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/api/applications/**", "/api/programs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/programs", "/api/programs/").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .requestMatchers(
