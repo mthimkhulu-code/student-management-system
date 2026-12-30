@@ -25,7 +25,7 @@ const PATHS = {
   home: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   users: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M9.5 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.4 4.8a3.5 3.5 0 0 1 0 6.4',
   user: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-  book: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z',
+  book: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 0 3-3h7z',
   building: 'M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18',
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5',
   clipboard: 'M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 3h6v4H9zM9 14l2 2 4-4',
@@ -84,13 +84,40 @@ export function toast(message, type = 'info') {
   el.addEventListener('click', remove);
 }
 
-/** Ask the router to draw the current page again, keeping the address. */
 export const reload = () => window.dispatchEvent(new Event('app:reload'));
 
 export const debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 export const mark = (n) => (n === null || n === undefined ? '–' : String(Math.round(n * 10) / 10));
-export const fmtDate = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '–');
-export const initials = (name) => (name || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+
+export const fmtDate = (value) => {
+  if (!value) return '–';
+
+  const dateString = String(value);
+  let date;
+
+  // Date-only values must be parsed as local dates to avoid timezone shifts.
+  const dateOnly = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateString);
+  if (dateOnly) {
+    date = new Date(
+      Number(dateOnly[1]),
+      Number(dateOnly[2]) - 1,
+      Number(dateOnly[3])
+    );
+  } else {
+    // LocalDateTime values (for example 2026-12-30T16:30:00) are valid as-is.
+    date = new Date(dateString);
+  }
+
+  if (Number.isNaN(date.getTime())) return '–';
+
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+export const initials = (name) => (name || '?').split(/[\\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 export const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 export const letterFor = (m) => (m >= 75 ? 'A' : m >= 70 ? 'B' : m >= 60 ? 'C' : m >= 50 ? 'D' : 'F');
