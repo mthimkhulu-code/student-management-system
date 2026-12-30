@@ -1,12 +1,15 @@
 package com.mthimkhuludevs.studentmanagement.services.impl;
 
+import com.mthimkhuludevs.studentmanagement.dto.requests.MatricSubjectResultRequest;
 import com.mthimkhuludevs.studentmanagement.dto.requests.StudentApplicationRequest;
 import com.mthimkhuludevs.studentmanagement.dto.requests.StudentRequest;
+import com.mthimkhuludevs.studentmanagement.dto.response.MatricSubjectResultResponse;
 import com.mthimkhuludevs.studentmanagement.dto.response.StudentApplicationResponse;
 import com.mthimkhuludevs.studentmanagement.dto.response.StudentResponse;
 import com.mthimkhuludevs.studentmanagement.exception.ResourceNotFoundException;
 import com.mthimkhuludevs.studentmanagement.models.Program;
 import com.mthimkhuludevs.studentmanagement.models.StudentApplication;
+import com.mthimkhuludevs.studentmanagement.models.StudentApplicationSubject;
 import com.mthimkhuludevs.studentmanagement.repository.ProgramRepository;
 import com.mthimkhuludevs.studentmanagement.repository.StudentApplicationRepository;
 import com.mthimkhuludevs.studentmanagement.services.StudentApplicationService;
@@ -52,6 +55,15 @@ public class StudentApplicationServiceImpl implements StudentApplicationService 
         app.setPersonalStatement(request.getPersonalStatement());
         app.setStatus("PENDING");
         app.setSubmittedAt(LocalDateTime.now());
+
+        for (MatricSubjectResultRequest result : request.getMatricResults()) {
+            StudentApplicationSubject subject = new StudentApplicationSubject();
+            subject.setApplication(app);
+            subject.setSubjectName(result.getSubjectName().trim());
+            subject.setMark(result.getMark());
+            app.getMatricResults().add(subject);
+        }
+
         return map(applicationRepository.save(app));
     }
 
@@ -80,8 +92,6 @@ public class StudentApplicationServiceImpl implements StudentApplicationService 
         req.setProgramId(app.getProgram().getProgramId());
 
         StudentResponse student = studentService.createStudent(req);
-
-        // Send the login details to the email supplied by the applicant.
         applicationEmailService.sendAdmissionEmail(app, student);
 
         app.setStatus("ADMITTED");
@@ -105,7 +115,6 @@ public class StudentApplicationServiceImpl implements StudentApplicationService 
 
         String rejectionReason = reason.trim();
         applicationEmailService.sendRejectionEmail(app, rejectionReason);
-
         app.setStatus("REJECTED");
         app.setRejectionReason(rejectionReason);
         app.setReviewedAt(LocalDateTime.now());
@@ -118,6 +127,13 @@ public class StudentApplicationServiceImpl implements StudentApplicationService 
     }
 
     private StudentApplicationResponse map(StudentApplication a) {
+        List<MatricSubjectResultResponse> results = a.getMatricResults().stream()
+                .map(result -> MatricSubjectResultResponse.builder()
+                        .subjectName(result.getSubjectName())
+                        .mark(result.getMark())
+                        .build())
+                .toList();
+
         return StudentApplicationResponse.builder()
                 .applicationId(a.getApplicationId())
                 .referenceNumber(a.getReferenceNumber())
@@ -132,6 +148,7 @@ public class StudentApplicationServiceImpl implements StudentApplicationService 
                 .program(a.getProgram().getProgramName())
                 .intendedYearLevel(a.getIntendedYearLevel())
                 .personalStatement(a.getPersonalStatement())
+                .matricResults(results)
                 .status(a.getStatus())
                 .submittedAt(a.getSubmittedAt())
                 .reviewedAt(a.getReviewedAt())

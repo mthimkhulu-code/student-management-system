@@ -144,6 +144,13 @@ export async function applicationsList() {
         h('dt', {}, 'Status'), h('dd', {}, statusPill(application.status))),
       h('section', {}, h('h3', {}, 'Personal statement'),
         h('p', {}, application.personalStatement || 'No personal statement supplied.')),
+      h('section', {}, h('h3', {}, 'Matric subject results'),
+        application.matricResults && application.matricResults.length
+          ? h('div', { class: 'table-scroll' }, h('table', { class: 'dt' },
+              h('thead', {}, h('tr', {}, h('th', {}, 'Subject'), h('th', { class: 'num' }, 'Mark'))),
+              h('tbody', {}, application.matricResults.map((result) =>
+                h('tr', {}, h('td', {}, result.subjectName), h('td', { class: 'num' }, result.mark + '%'))))))
+          : h('p', {}, 'No matric results were supplied.')),
       application.rejectionReason ? h('section', {}, h('h3', {}, 'Rejection reason'), h('p', {}, application.rejectionReason)) : null
     ),
     { title: 'Review application', label: 'Application details' }
