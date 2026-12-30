@@ -96,14 +96,16 @@ export const fmtDate = (value) => {
   const dateString = String(value);
   let date;
 
-  // Date-only values must be parsed as local dates to avoid timezone shifts.
-  const dateOnly = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateString);
-  if (dateOnly) {
-    date = new Date(
-      Number(dateOnly[1]),
-      Number(dateOnly[2]) - 1,
-      Number(dateOnly[3])
-    );
+  // Parse date-only values as local dates to avoid timezone shifts.
+  const parts = dateString.split('-');
+  const isDateOnly = parts.length === 3
+    && parts[0].length === 4
+    && parts[1].length === 2
+    && parts[2].length === 2
+    && parts.every((part) => /^\d+$/.test(part));
+
+  if (isDateOnly) {
+    date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   } else {
     // LocalDateTime values (for example 2026-12-30T16:30:00) are valid as-is.
     date = new Date(dateString);
@@ -117,7 +119,6 @@ export const fmtDate = (value) => {
     year: 'numeric',
   });
 };
-
 export const initials = (name) => (name || '?').split(/[\\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 export const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 export const letterFor = (m) => (m >= 75 ? 'A' : m >= 70 ? 'B' : m >= 60 ? 'C' : m >= 50 ? 'D' : 'F');
