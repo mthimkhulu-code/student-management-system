@@ -115,7 +115,7 @@ public class ApplicationEmailService {
             } else {
                 sendWithSmtp(event);
             }
-            log.info("Application decision email queued for delivery to {}", event.recipient());
+            log.info("Application decision email sent successfully to {}", event.recipient());
         } catch (Exception ex) {
             // Email delivery must never undo an admission or rejection already committed to the database.
             log.error("Could not deliver application decision email to {}: {}",
