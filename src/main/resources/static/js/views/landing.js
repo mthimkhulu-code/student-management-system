@@ -32,7 +32,7 @@ function header() {
   });
   return h('header', { class: 'site-header' }, h('div', { class: 'wrap' }, wordmark(),
     h('nav', { class: 'site-nav', 'aria-label': 'Main' }, links()),
-    h('a', { class: 'btn header-cta', href: '#/signin' }, 'Sign in'), menu));
+    h('a', { class: 'btn secondary header-cta', href: '/apply.html' }, 'Apply for admission'), h('a', { class: 'btn header-cta', href: '#/signin' }, 'Sign in'), menu));
 }
 
 /* ---------- the working mark sheet ---------- */
@@ -207,7 +207,7 @@ export function landingScreen() {
         h('div', { class: 'hero-copy' },
           h('h1', { id: 'hero-title' }, 'See how every final mark adds up.'),
           h('p', {}, 'Veltrix keeps courses, assessments and results for one institution. Lecturers enrol their classes and enter the marks, the system does the weighting, and each student sees their own result.'),
-          h('div', { class: 'hero-actions' }, h('a', { class: 'btn large', href: '#/signin' }, 'Sign in'), h('a', { class: 'btn secondary large', href: '#roles' }, 'See what each role gets'))),
+          h('div', { class: 'hero-actions' }, h('a', { class: 'btn large', href: '/apply.html' }, 'Apply for admission'), h('a', { class: 'btn secondary large', href: '#/signin' }, 'Sign in'))),
         h('div', { class: 'sheet-stack' }, markSheet()))),
 
       h('section', { class: 'wrap facts-strip', 'aria-label': 'How access works' }, h('ul', {}, FACTS.map(([ic, t, d]) => h('li', {}, h('span', { class: 'fact-icon' }, icon(ic, 20)), h('strong', {}, t), h('span', {}, d))))),
@@ -258,6 +258,6 @@ export function landingScreen() {
     h('footer', { class: 'site-footer' }, h('div', { class: 'wrap' },
       h('div', {}, wordmark({ height: 84, variant: 'full' }), h('p', {}, 'Student records for courses, assessments and results.')),
       h('div', {}, h('h2', {}, 'This page'), h('ul', {}, NAV_LINKS.map(([href, label]) => h('li', {}, h('a', { href }, label))))),
-      h('div', {}, h('h2', {}, 'Account'), h('ul', {}, h('li', {}, h('a', { href: '#/signin' }, 'Sign in')))),
+      h('div', {}, h('h2', {}, 'Account'), h('ul', {}, h('li', {}, h('a', { href: '/apply.html' }, 'Apply for admission')), h('li', {}, h('a', { href: '#/signin' }, 'Sign in')))),
       h('div', {}, h('h2', {}, 'Project'), h('ul', {}, h('li', {}, h('a', { href: REPO, rel: 'noopener' }, 'Source code on GitHub')))))));
 }

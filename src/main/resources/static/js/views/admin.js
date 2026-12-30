@@ -1,7 +1,7 @@
 // Management pages: list pages, forms and detail pages for the people and academic records.
 import { h, icon, toast, plural, mark, fmtDate, reload } from '../dom.js';
 import { api, load } from '../api.js';
-import { panel, emptyState, dataTable, simpleTable, stamp, statusPill, avatar, openForm, confirmDialog, showCredentials, manageCourses } from '../ui.js';
+import { panel, emptyState, dataTable, simpleTable, stamp, statusPill, avatar, openForm, confirmDialog, showCredentials, manageCourses, openDialog } from '../ui.js';
 import { byId, groupCount, details, fullName, personCell, selectField, courseCard, titled } from './kit.js';
 import { openMarks } from './marks.js';
 import { enrolStudents } from './enrol.js';

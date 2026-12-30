@@ -1,6 +1,6 @@
 // Which page each role gets for each section of the app.
 import { adminDashboard, lecturerDashboard, studentDashboard } from './dashboard.js';
-import { studentsList, studentDetail, lecturersList, lecturerDetail, departmentsList, programmesList, programmeDetail, coursesList, enrolmentsList, marksList } from './admin.js';
+import { studentsList, studentDetail, applicationsList, lecturersList, lecturerDetail, departmentsList, programmesList, programmeDetail, coursesList, enrolmentsList, marksList } from './admin.js';
 import { courseCards, courseDetail } from './course.js';
 import { myGrades } from './student.js';
 
@@ -8,6 +8,7 @@ export const VIEWS = {
   ADMIN: {
     '': { list: adminDashboard },
     students: { list: studentsList, detail: studentDetail },
+    admissions: { list: applicationsList },
     lecturers: { list: lecturersList, detail: lecturerDetail },
     courses: { list: coursesList, detail: courseDetail },
     programmes: { list: programmesList, detail: programmeDetail },
