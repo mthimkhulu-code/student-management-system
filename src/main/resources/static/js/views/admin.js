@@ -24,12 +24,18 @@ async function resetPassword(kind, id, name) {
 
 /* ================= students ================= */
 
-function studentFields(programmes) {
-  return [
+function studentFields(programmes, editing) {
+  const fields = [
     { name: 'firstName', label: 'First name', required: true, maxlength: 80, half: true },
     { name: 'lastName', label: 'Last name', required: true, maxlength: 80, half: true },
-    { name: 'studentNumber', label: 'Student number', required: true, maxlength: 30, hint: 'This is also their username.' },
-    { name: 'email', label: 'Email', type: 'email', required: true, maxlength: 150 },
+  ];
+  if (editing) {
+    fields.push(
+      { name: 'studentNumber', label: 'Student number', required: true, maxlength: 30, hint: 'This is also their username.' },
+      { name: 'email', label: 'Email', type: 'email', required: true, maxlength: 150 },
+    );
+  }
+  fields.push(
     selectField('programId', 'Programme', programmes, 'programId', 'programName'),
     { name: 'yearLevel', label: 'Year of study', type: 'number', min: 1, max: 10, required: true, half: true },
     { name: 'status', label: 'Status', type: 'select', required: true, half: true, options: STATUSES },
@@ -37,7 +43,8 @@ function studentFields(programmes) {
     { name: 'gender', label: 'Gender', maxlength: 30, half: true },
     { name: 'dateOfBirth', label: 'Date of birth', type: 'date' },
     { name: 'address', label: 'Address', maxlength: 250 },
-  ];
+  );
+  return fields;
 }
 
 export async function studentForm({ student, programmes }) {
@@ -45,8 +52,8 @@ export async function studentForm({ student, programmes }) {
   if (!list.length) { toast('Add a programme first. Every student belongs to one.', 'error'); return; }
   openForm({
     title: student ? 'Edit ' + fullName(student) : 'Add a student',
-    description: student ? null : 'A username and temporary password are created for them when you save.',
-    submitLabel: student ? 'Save changes' : 'Add student', wide: true, fields: studentFields(list),
+    description: student ? null : 'A student number and matching @gmail.com address are generated automatically. A temporary password is created when you save.',
+    submitLabel: student ? 'Save changes' : 'Add student', wide: true, fields: studentFields(list, !!student),
     values: student || { status: 'ACTIVE', yearLevel: 1 },
     async onSubmit(v) {
       if (student) { await api('/students/' + student.studentId, { method: 'PUT', body: v }); toast('Changes saved.', 'success'); reload(); return; }

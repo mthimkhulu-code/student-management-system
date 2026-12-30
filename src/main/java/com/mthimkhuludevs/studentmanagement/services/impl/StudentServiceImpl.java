@@ -13,6 +13,7 @@ import com.mthimkhuludevs.studentmanagement.repository.ProgramRepository;
 import com.mthimkhuludevs.studentmanagement.repository.StudentRepository;
 import com.mthimkhuludevs.studentmanagement.security.CurrentUser;
 import com.mthimkhuludevs.studentmanagement.services.AccountService;
+import com.mthimkhuludevs.studentmanagement.services.StudentNumberGenerator;
 import com.mthimkhuludevs.studentmanagement.services.StudentService;
 import java.util.List;
 import java.util.Set;
@@ -30,25 +31,26 @@ public class StudentServiceImpl implements StudentService {
     private final ProgramRepository programRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final AccountService accountService;
+    private final StudentNumberGenerator studentNumberGenerator;
     private final CurrentUser currentUser;
 
     @Override
     public StudentResponse createStudent(StudentRequest request) {
-        if (studentRepository.existsByStudentNumber(request.getStudentNumber())) {
-            throw new IllegalArgumentException("Student number already exists.");
-        }
-        if (studentRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email already exists.");
-        }
         Program program = findProgram(request.getProgramId());
+
+        // Generate both values on the server; never trust values supplied by the browser.
+        String studentNumber = studentNumberGenerator.nextStudentNumber();
+        String email = studentNumber + "@gmail.com";
 
         // Every student needs a login; the student number is the username.
         AccountService.NewAccount account = accountService.create(
-                request.getStudentNumber(), request.getEmail(), "STUDENT");
+                studentNumber, email, "STUDENT");
 
         Student student = new Student();
         student.setUser(account.user());
         apply(student, request, program);
+        student.setStudentNumber(studentNumber);
+        student.setEmail(email);
 
         StudentResponse response = mapToResponse(studentRepository.save(student));
         response.setUsername(account.credentials().username());
@@ -60,8 +62,18 @@ public class StudentServiceImpl implements StudentService {
     public StudentResponse updateStudent(Long id, StudentRequest request) {
         Student student = findStudent(id);
         Program program = findProgram(request.getProgramId());
-        accountService.update(student.getUser(), request.getStudentNumber(), request.getEmail());
+
+        String studentNumber = hasText(request.getStudentNumber())
+                ? request.getStudentNumber().trim()
+                : student.getStudentNumber();
+        String email = hasText(request.getEmail())
+                ? request.getEmail().trim()
+                : student.getEmail();
+
+        accountService.update(student.getUser(), studentNumber, email);
         apply(student, request, program);
+        student.setStudentNumber(studentNumber);
+        student.setEmail(email);
         return mapToResponse(studentRepository.save(student));
     }
 
@@ -154,10 +166,8 @@ public class StudentServiceImpl implements StudentService {
     }
 
     private void apply(Student student, StudentRequest request, Program program) {
-        student.setStudentNumber(request.getStudentNumber());
         student.setFirstName(request.getFirstName());
         student.setLastName(request.getLastName());
-        student.setEmail(request.getEmail());
         student.setPhone(request.getPhone());
         student.setDateOfBirth(request.getDateOfBirth());
         student.setGender(request.getGender());
@@ -165,6 +175,10 @@ public class StudentServiceImpl implements StudentService {
         student.setYearLevel(request.getYearLevel());
         student.setStatus(request.getStatus());
         student.setProgram(program);
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private StudentResponse mapToResponse(Student student) {
