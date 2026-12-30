@@ -123,6 +123,102 @@ async function lecturerStudents(me) {
   };
 }
 
+/* ================= admissions ================= */
+
+export async function applicationsList() {
+  const applications = await api('/applications');
+  const pending = applications.filter((application) => application.status === 'PENDING').length;
+
+  const review = (application) => openDialog(
+    h('div', { class: 'stack' },
+      h('div', {}, h('span', { class: 'eyebrow' }, 'Application ' + application.referenceNumber),
+        h('h2', {}, fullName(application)),
+        h('p', {}, application.email + (application.phone ? ' · ' + application.phone : ''))),
+      h('dl', { class: 'details-grid' },
+        h('dt', {}, 'Programme'), h('dd', {}, application.program || '–'),
+        h('dt', {}, 'Intended year'), h('dd', {}, application.intendedYearLevel || '–'),
+        h('dt', {}, 'Date of birth'), h('dd', {}, application.dateOfBirth || '–'),
+        h('dt', {}, 'Gender'), h('dd', {}, application.gender || '–'),
+        h('dt', {}, 'Address'), h('dd', {}, application.address || '–'),
+        h('dt', {}, 'Submitted'), h('dd', {}, fmtDate(application.submittedAt)),
+        h('dt', {}, 'Status'), h('dd', {}, statusPill(application.status))),
+      h('section', {}, h('h3', {}, 'Personal statement'),
+        h('p', {}, application.personalStatement || 'No personal statement supplied.')),
+      application.rejectionReason ? h('section', {}, h('h3', {}, 'Rejection reason'), h('p', {}, application.rejectionReason)) : null
+    ),
+    { title: 'Review application', label: 'Application details' }
+  );
+
+  const admit = (application) => confirmDialog({
+    title: 'Admit ' + fullName(application) + '?',
+    confirmLabel: 'Admit applicant',
+    message: 'A student account will be created and the username and temporary password will be emailed to ' + application.email + '.',
+    onConfirm: async () => {
+      const result = await api('/applications/' + application.applicationId + '/admit', { method: 'POST' });
+      toast('Applicant admitted. Login details were sent to ' + application.email + '.', 'success');
+      if (result.temporaryPassword) showCredentials(fullName(application), {
+        username: result.username,
+        temporaryPassword: result.temporaryPassword,
+      });
+      reload();
+    },
+  });
+
+  const reject = (application) => openForm({
+    title: 'Reject application ' + application.referenceNumber,
+    description: 'The applicant will be emailed this reason.',
+    submitLabel: 'Reject application',
+    fields: [{ name: 'reason', label: 'Reason for rejection', type: 'textarea', required: true, maxlength: 1000 }],
+    async onSubmit(values) {
+      await api('/applications/' + application.applicationId + '/reject', { method: 'POST', body: values });
+      toast('Application rejected and applicant notified.', 'success');
+      reload();
+    },
+  });
+
+  return {
+    title: 'Applications',
+    subtitle: pending + ' pending · ' + applications.length + ' total applications',
+    crumbs: [{ label: 'Admissions' }, { label: 'Applications' }],
+    content: dataTable({
+      id: 'applications',
+      rows: applications,
+      pageSize: 12,
+      caption: 'Student applications',
+      defaultSort: 'submitted',
+      searchText: (application) => [
+        application.referenceNumber, fullName(application), application.email,
+        application.program, application.status,
+      ].filter(Boolean).join(' '),
+      searchPlaceholder: 'Search applicant, reference or programme',
+      rowLabel: (application) => fullName(application) + ' · ' + application.referenceNumber,
+      filters: [{
+        key: 'status',
+        label: 'All statuses',
+        options: ['PENDING', 'ADMITTED', 'REJECTED'].map((value) => ({
+          value, label: value.charAt(0) + value.slice(1).toLowerCase(),
+        })),
+        test: (application, value) => application.status === value,
+      }],
+      columns: [
+        { key: 'reference', label: 'Reference', primary: true, sortValue: (application) => application.referenceNumber, render: (application) => h('span', { class: 'cell-person' }, h('span', {}, application.referenceNumber, h('small', {}, fullName(application)))) },
+        { key: 'programme', label: 'Programme', sortValue: (application) => application.program || '', render: (application) => application.program || '–' },
+        { key: 'email', label: 'Email', sortValue: (application) => application.email, render: (application) => application.email },
+        { key: 'submitted', label: 'Submitted', sortValue: (application) => application.submittedAt, render: (application) => fmtDate(application.submittedAt) },
+        { key: 'status', label: 'Status', sortValue: (application) => application.status, render: (application) => statusPill(application.status) },
+      ],
+      actions: (application) => [
+        { label: 'Review', icon: 'eye', onClick: () => review(application) },
+        ...(application.status === 'PENDING' ? [
+          { label: 'Admit', icon: 'check', onClick: () => admit(application) },
+          { label: 'Reject', icon: 'x', danger: true, onClick: () => reject(application) },
+        ] : []),
+      ],
+      empty: { iconName: 'clipboard', title: 'No applications yet', text: 'Submitted applications will appear here.' },
+    }),
+  };
+}
+
 export async function studentDetail({ me, id }) {
   const admin = me.role === 'ADMIN';
   const [student, enrolments, grades, programmes, courses] = await Promise.all([
