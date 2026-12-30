@@ -9,6 +9,7 @@ import { enrolStudents } from './views/enrol.js';
 export const NAV = {
   ADMIN: [
     { label: null, items: [['', 'Dashboard', 'home']] },
+    { label: 'Admissions', items: [['admissions', 'Applications', 'clipboard']] },
     { label: 'People', items: [['students', 'Students', 'users'], ['lecturers', 'Lecturers', 'user']] },
     { label: 'Academics', items: [['courses', 'Courses', 'book'], ['programmes', 'Programmes', 'layers'], ['departments', 'Departments', 'building'], ['enrolments', 'Enrolments', 'clipboard'], ['grades', 'Grades', 'award']] },
   ],

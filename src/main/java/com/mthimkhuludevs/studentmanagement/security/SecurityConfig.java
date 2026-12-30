@@ -36,10 +36,11 @@ public class SecurityConfig {
                         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                                 + "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/applications").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/programs").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .requestMatchers(
-                                "/", "/index.html", "/css/**", "/js/**", "/favicon.svg", "/error",
+                                "/", "/index.html", "/apply.html", "/css/**", "/js/**", "/favicon.svg", "/error",
                                 "/swagger-ui/**", "/swagger-ui.html",
                                 "/v3/api-docs/**", "/v3/api-docs.yaml"
                         ).permitAll()
