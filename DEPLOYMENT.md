@@ -14,6 +14,9 @@ Platform menus change often, so treat the button names below as a guide. The set
 | `JWT_SECRET` | A long random value that signs login tokens. Generate one with `openssl rand -base64 48` |
 | `ADMIN_PASSWORD` | Password for the first administrator, at least 12 characters |
 | `ADMIN_EMAIL` | Optional. Email for that administrator |
+| `BREVO_API_KEY` | API key from Brevo, used to email application decisions |
+| `MAIL_FROM` | Sender address you have confirmed in Brevo |
+| `MAIL_FROM_NAME` | Optional. Sender name. Default is Student Administration |
 | `JWT_EXPIRATION` | Optional. Token lifetime in milliseconds. Default is one hour |
 
 Keep these out of Git. Set them in the hosting platform, not in files.
