@@ -2,22 +2,57 @@ package com.mthimkhuludevs.studentmanagement.services.impl;
 
 import com.mthimkhuludevs.studentmanagement.dto.response.StudentResponse;
 import com.mthimkhuludevs.studentmanagement.models.StudentApplication;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Sends application decision emails through Brevo's HTTPS API.
+ * SMTP is not used because some hosts, including Render's free tier, block its ports.
+ */
 @Service
-@RequiredArgsConstructor
 public class ApplicationEmailService {
 
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private static final Logger log = LoggerFactory.getLogger(ApplicationEmailService.class);
+    static final String BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
-    @Value("${app.mail.from:${spring.mail.username:}}")
-    private String fromAddress;
+    private final String apiKey;
+    private final String fromAddress;
+    private final String fromName;
+    private final RestClient restClient;
+
+    @Autowired
+    public ApplicationEmailService(
+            @Value("${app.mail.brevo-api-key:}") String apiKey,
+            @Value("${app.mail.from:}") String fromAddress,
+            @Value("${app.mail.from-name:Student Administration}") String fromName) {
+        this(apiKey, fromAddress, fromName, RestClient.builder().requestFactory(requestFactory()));
+    }
+
+    ApplicationEmailService(String apiKey, String fromAddress, String fromName, RestClient.Builder builder) {
+        this.apiKey = apiKey;
+        this.fromAddress = fromAddress;
+        this.fromName = fromName;
+        this.restClient = builder.build();
+    }
+
+    private static JdkClientHttpRequestFactory requestFactory() {
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
+        factory.setReadTimeout(Duration.ofSeconds(20));
+        return factory;
+    }
 
     public void sendAdmissionEmail(StudentApplication application, StudentResponse student) {
         String subject = "Your student application has been approved";
@@ -83,23 +118,27 @@ public class ApplicationEmailService {
     }
 
     private void send(String recipient, String subject, String body) {
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null) {
+        if (apiKey.isBlank() || fromAddress.isBlank()) {
             throw new IllegalStateException(
-                    "Email is not configured. Set MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD and MAIL_FROM before processing applications.");
+                    "Email is not configured. Set BREVO_API_KEY and MAIL_FROM before processing applications.");
         }
 
-        SimpleMailMessage message = new SimpleMailMessage();
-        if (fromAddress != null && !fromAddress.isBlank()) {
-            message.setFrom(fromAddress);
-        }
-        message.setTo(recipient);
-        message.setSubject(subject);
-        message.setText(body);
+        Map<String, Object> message = Map.of(
+                "sender", Map.of("email", fromAddress, "name", fromName),
+                "to", List.of(Map.of("email", recipient)),
+                "subject", subject,
+                "textContent", body);
 
         try {
-            mailSender.send(message);
-        } catch (MailException ex) {
+            restClient.post()
+                    .uri(BREVO_URL)
+                    .header("api-key", apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(message)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException ex) {
+            log.error("Brevo did not accept the application email: {}", ex.getMessage());
             throw new IllegalStateException("The application status email could not be sent. The application decision was not saved; please try again.", ex);
         }
     }
